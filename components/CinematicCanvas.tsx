@@ -1355,17 +1355,17 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
 
         <div className="relative max-w-2xl text-left sm:text-right pb-[env(safe-area-inset-bottom,0px)]">
           <div className="flex items-center gap-4 sm:gap-5 sm:justify-end">
-            <div
-              ref={scene1LogoAnchorRef}
-              className="w-9 h-9 sm:w-11 sm:h-11 shrink-0 pointer-events-none flex items-center justify-center opacity-0"
-              aria-hidden="true"
-            />
             <h1 className="type-display font-luxia-display text-[34px] sm:text-5xl lg:text-6xl text-[#EDE5DA] leading-[1.05] tracking-[-0.01em]">
               <span className="block">A New Horizon</span>
               <span className="type-display-accent block font-luxia-display text-[#62AA9E] mt-0">
                 of Luxury.
               </span>
             </h1>
+            <div
+              ref={scene1LogoAnchorRef}
+              className="w-9 h-9 sm:w-11 sm:h-11 shrink-0 pointer-events-none flex items-center justify-center opacity-0"
+              aria-hidden="true"
+            />
           </div>
 
           <p className="font-sans-body text-sm sm:text-base lg:text-lg font-light not-italic text-[#EDE5DA]/90 leading-relaxed max-w-xl mt-4 sm:mt-6 sm:ml-auto">
@@ -1385,21 +1385,19 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
         {/* Directional Soft Vignette Scrim: Darkens bottom on mobile, left on desktop */}
         <div className="absolute inset-0 bg-gradient-to-t from-[#0d2828]/95 via-[#0d2828]/55 via-35% to-transparent sm:bg-gradient-to-r sm:from-[#0d2828]/90 sm:via-[#0d2828]/45 sm:to-transparent pointer-events-none -z-10" />
 
-        <div className="relative max-w-2xl text-left pb-[env(safe-area-inset-bottom,0px)]">
-          <div className="flex items-center gap-4 sm:gap-5">
-            <div
-              ref={scene2LogoAnchorRef}
-              className="w-9 h-9 sm:w-11 sm:h-11 shrink-0 pointer-events-none flex items-center justify-center opacity-0"
-              aria-hidden="true"
-            />
+        <div className="relative max-w-xl text-left pb-[env(safe-area-inset-bottom,0px)]">
+          <div
+            ref={scene2LogoAnchorRef}
+            className="w-9 h-9 sm:w-10 sm:h-10 mb-3 pointer-events-none flex items-center justify-center opacity-0"
+            aria-hidden="true"
+          />
 
-            <h2 className="type-section font-luxia-display text-[34px] sm:text-5xl lg:text-6xl text-[#EDE5DA] leading-[1.05] tracking-[-0.01em]">
-              <span className="block">Life,{" "}</span>
-              <span className="type-display-accent block font-luxia-display text-[#62AA9E] mt-0">
-                by the Water.
-              </span>
-            </h2>
-          </div>
+          <h2 className="type-section font-luxia-display text-[34px] sm:text-5xl lg:text-6xl text-[#EDE5DA] leading-[1.05] tracking-[-0.01em]">
+            <span className="block">Life,{" "}</span>
+            <span className="type-display-accent block font-luxia-display text-[#62AA9E] mt-0">
+              by the Water.
+            </span>
+          </h2>
 
           <p className="text-xs sm:text-base font-sans-body text-[#EDE5DA]/90 font-light leading-relaxed max-w-md drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)] mt-4 sm:mt-6">
             Mornings along the water, sunlit terraces, and a neighborhood designed around the lake.
@@ -1421,21 +1419,19 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
         <div className="relative max-w-[1720px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 xl:gap-16 items-center py-8 sm:py-12">
           {/* Left Column: Narrative Headline & Unveiling Story */}
           <div className="lg:col-span-4 xl:col-span-4 text-left flex flex-col justify-center order-2 lg:order-1 pr-0 lg:pr-4">
-            {/* 3D Orion Logo Anchor (Logo rests beside heading during unveiling) */}
-            <div className="flex items-center gap-3.5 sm:gap-4">
-              <div
-                ref={sceneUnveilingLogoAnchorRef}
-                className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 pointer-events-none flex items-center justify-center opacity-0"
-                aria-hidden="true"
-              />
+            {/* 3D Orion Logo Anchor (Logo rests above heading during unveiling) */}
+            <div
+              ref={sceneUnveilingLogoAnchorRef}
+              className="w-9 h-9 sm:w-10 sm:h-10 mb-4 pointer-events-none flex items-center justify-center opacity-0"
+              aria-hidden="true"
+            />
 
-              <h2 className="type-section font-luxia-display text-[30px] sm:text-4xl lg:text-[42px] xl:text-5xl text-[#EDE5DA] leading-[1.08] tracking-[-0.01em]">
-                <span className="block">Where Prestige</span>
-                <span className="type-display-accent block font-luxia-display text-[#62AA9E] mt-1">
-                  Meets the Water’s Edge.
-                </span>
-              </h2>
-            </div>
+            <h2 className="type-section font-luxia-display text-[30px] sm:text-4xl lg:text-[42px] xl:text-5xl text-[#EDE5DA] leading-[1.08] tracking-[-0.01em]">
+              <span className="block">Where Prestige</span>
+              <span className="type-display-accent block font-luxia-display text-[#62AA9E] mt-1">
+                Meets the Water’s Edge.
+              </span>
+            </h2>
 
             <p className="font-sans-body text-sm sm:text-base font-light text-[#EDE5DA]/85 leading-relaxed drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)] mt-4 sm:mt-6 max-w-md">
               Now unveiled in DHA Phase III. Thoughtfully designed residences and retail terraces set along the waterfront.
@@ -1595,21 +1591,19 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
         className="absolute inset-0 z-30 opacity-0 pointer-events-none"
       >
         {/* Section Header */}
-        <div className="absolute top-20 sm:top-28 left-6 sm:left-12 lg:left-16 right-6 sm:right-auto max-w-md sm:max-w-xl z-30">
-          <div className="flex items-center gap-3.5 sm:gap-4">
-            <div
-              ref={scene3LogoAnchorRef}
-              className="w-8 h-8 sm:w-10 sm:h-10 shrink-0 pointer-events-none flex items-center justify-center opacity-0"
-              aria-hidden="true"
-            />
+        <div className="absolute top-20 sm:top-28 left-6 sm:left-12 lg:left-16 right-6 sm:right-auto max-w-sm sm:max-w-lg z-30">
+          <div
+            ref={scene3LogoAnchorRef}
+            className="w-8 h-8 sm:w-10 sm:h-10 mb-2 pointer-events-none flex items-center justify-center opacity-0"
+            aria-hidden="true"
+          />
 
-            <h2 className="type-section font-luxia-display text-[28px] sm:text-4xl lg:text-5xl text-[#EDE5DA] leading-[1.1] tracking-[-0.01em]">
-              <span className="block">The Lakefront</span>
-              <span className="type-display-accent block font-luxia-display text-[#62AA9E] mt-0">
-                at the Heart of DHA Phase III.
-              </span>
-            </h2>
-          </div>
+          <h2 className="type-section font-luxia-display text-[28px] sm:text-4xl lg:text-5xl text-[#EDE5DA] leading-[1.1] tracking-[-0.01em]">
+            <span className="block">The Lakefront</span>
+            <span className="type-display-accent block font-luxia-display text-[#62AA9E] mt-0">
+              at the Heart of DHA Phase III.
+            </span>
+          </h2>
         </div>
       </div>
 
@@ -1624,19 +1618,17 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
         {/* Floating Top Header across the 3 columns */}
         <div className="absolute top-0 left-0 right-0 z-30 pointer-events-none pt-16 sm:pt-24 lg:pt-28 pb-14 sm:pb-20 bg-gradient-to-b from-[#153D3D] via-[#153D3D]/80 to-transparent">
           <div className="w-full max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10">
-            <div className="flex items-center gap-3.5 sm:gap-4">
-              <div
-                ref={scene4LogoAnchorRef}
-                className="w-8 h-8 sm:w-10 sm:h-10 shrink-0 pointer-events-none flex items-center justify-center opacity-0"
-                aria-hidden="true"
-              />
-              <h2 className="type-section font-luxia-display text-[28px] sm:text-4xl lg:text-5xl text-[#EDE5DA] leading-[1.1] tracking-[-0.01em]">
-                Where Lifestyle{" "}
-                <span className="type-display-accent font-luxia-display text-[#62AA9E]">
-                  Meets Investment.
-                </span>
-              </h2>
-            </div>
+            <div
+              ref={scene4LogoAnchorRef}
+              className="w-8 h-8 sm:w-10 sm:h-10 mb-2 pointer-events-none flex items-center justify-center opacity-0"
+              aria-hidden="true"
+            />
+            <h2 className="type-section font-luxia-display text-[28px] sm:text-4xl lg:text-5xl text-[#EDE5DA] leading-[1.1] tracking-[-0.01em]">
+              Where Lifestyle{" "}
+              <span className="type-display-accent font-luxia-display text-[#62AA9E]">
+                Meets Investment.
+              </span>
+            </h2>
           </div>
         </div>
 
@@ -1826,15 +1818,15 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
 
         <div className="relative max-w-6xl mx-auto w-full">
           {/* Section Header */}
-          <div className="flex items-center justify-center gap-3.5 sm:gap-5 mb-6 sm:mb-10 lg:mb-12">
-            {/* Scene 5 Anchor: Beside Destination heading */}
+          <div className="text-center space-y-2 sm:space-y-3 mb-6 sm:mb-10 lg:mb-12">
+            {/* Scene 5 Anchor: Top of Destination heading */}
             <div
               ref={scene5LogoAnchorRef}
-              className="w-9 h-9 sm:w-11 sm:h-11 shrink-0 pointer-events-none flex items-center justify-center opacity-0"
+              className="w-9 h-9 sm:w-10 sm:h-10 mx-auto mb-2 pointer-events-none flex items-center justify-center opacity-0"
               aria-hidden="true"
             />
 
-            <h2 className="type-section font-luxia-display text-[30px] sm:text-5xl lg:text-6xl text-[#EDE5DA] tracking-[-0.01em] leading-[1.05] text-left">
+            <h2 className="type-section font-luxia-display text-[34px] sm:text-5xl lg:text-6xl text-[#EDE5DA] tracking-[-0.01em] leading-[1.05]">
               <span className="block">A Destination.</span>
               <span className="type-display-accent block font-luxia-display text-[#62AA9E] mt-0">
                 More Than an Address.
@@ -1869,21 +1861,19 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
         id="closing"
         className="absolute inset-0 flex flex-col items-center justify-center text-center max-w-4xl mx-auto px-4 sm:px-6 z-20 opacity-0 pointer-events-none"
       >
-        {/* 3D Orion Logo Docking Anchor beside heading */}
-        <div className="flex items-center justify-center gap-4 sm:gap-6 mb-10">
-          <div
-            ref={closingLogoTargetRef}
-            className="w-10 h-10 sm:w-12 sm:h-12 shrink-0 pointer-events-none flex items-center justify-center relative opacity-0"
-            aria-hidden="true"
-          />
+        {/* 3D Orion Logo Docking Anchor */}
+        <div
+          ref={closingLogoTargetRef}
+          className="w-10 h-10 sm:w-12 sm:h-12 mx-auto mb-5 sm:mb-6 pointer-events-none flex items-center justify-center relative opacity-0"
+          aria-hidden="true"
+        />
 
-          <h2 className="type-section font-luxia-display text-[34px] sm:text-6xl lg:text-7xl text-[#EDE5DA] tracking-[-0.01em] leading-[1.05] text-left">
-            <span className="block">The Future</span>
-            <span className="type-display-accent block font-luxia-display text-[#62AA9E] mt-0">
-              Has an Address.
-            </span>
-          </h2>
-        </div>
+        <h2 className="type-section font-luxia-display text-[38px] sm:text-6xl lg:text-7xl text-[#EDE5DA] tracking-[-0.01em] leading-[1.05] text-center mx-auto mb-10">
+          <span className="block">The Future</span>
+          <span className="type-display-accent block font-luxia-display text-[#62AA9E] mt-0">
+            Has an Address.
+          </span>
+        </h2>
 
         {/* Dual Actions from 01 - Home Page.pdf */}
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 w-full max-w-md px-2 sm:px-0">
