@@ -73,7 +73,7 @@ export default function ResidenceCtaBanner({
           )}
 
           <a
-            href="https://wa.me/923336660722?text=Hello,%20I%20am%20interested%20in%20Orion%20One%20Residences"
+            href="https://wa.me/92030166633?text=Hello,%20I%20am%20interested%20in%20Orion%20One%20Residences"
             target="_blank"
             rel="noopener noreferrer"
             className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#EDE5DA] bg-[#0d2828]/80 hover:bg-[#0d2828] border border-[#EDE5DA]/20 hover:border-[#62AA9E]/60 px-6 sm:px-8 py-3.5 sm:py-4 rounded-full transition-all duration-300 backdrop-blur-md shadow-md cursor-pointer hover:-translate-y-0.5"

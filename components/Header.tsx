@@ -5,6 +5,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { MessageCircle, Menu, X, ArrowUpRight, ChevronDown } from "lucide-react";
+import {
+  NAV_LINKS,
+  RESIDENCE_SUITES_MENU,
+  type NavLinkItem,
+} from "@/lib/navigation";
+
+export { RESIDENCE_SUITES_MENU };
 
 interface HeaderProps {
   className?: string;
@@ -12,54 +19,6 @@ interface HeaderProps {
 }
 
 type HeaderTheme = "moss" | "sand" | "mint";
-
-export const RESIDENCE_SUITES_MENU = [
-  { name: "1 Bedroom Apartments", href: "/residence/1-bedroom" },
-  { name: "2 Bedroom Apartments", href: "/residence/2-bedroom" },
-  { name: "3 Bedroom Apartments", href: "/residence/3-bedroom" },
-  { name: "Private Pool Residences", href: "/residence/private-pool" },
-];
-
-const NAV_LINKS = [
-  { name: "Home", href: "/", subtitle: "Lakefront Living" },
-  { name: "Orion One", href: "/orion-one", subtitle: "The Destination" },
-  {
-    name: "Residences",
-    href: "/residence",
-    subtitle: "Curated Living",
-    match: ["/residence", "/residences"],
-  },
-  { name: "About Us", href: "/about", subtitle: "SP Builders Heritage" },
-  { name: "Commercial", href: "/commercial", subtitle: "Retail & Terraces" },
-  {
-    name: "Listing",
-    href: "/listing",
-    subtitle: "Available Spaces",
-    match: ["/listing", "/listings"],
-  },
-  { name: "Details", href: "/details", subtitle: "Suite Specifications" },
-  {
-    name: "Lakeside",
-    href: "/lakeside",
-    subtitle: "Waterfront Story",
-    match: ["/lakeside", "/lakeside-experience"],
-  },
-  { name: "Location", href: "/location", subtitle: "DHA Phase III Waterfront" },
-  { name: "Amenities", href: "/amenities", subtitle: "Movement & Wellness" },
-  {
-    name: "Blogs",
-    href: "/blogs",
-    subtitle: "Stories & Insights",
-    match: ["/blogs", "/blog"],
-  },
-  {
-    name: "Events",
-    href: "/events",
-    subtitle: "Gatherings & Exhibitions",
-    match: ["/events", "/event"],
-  },
-  { name: "Contact Us", href: "/contact", subtitle: "Headquarters & Suite" },
-];
 
 const Header = forwardRef<HTMLElement, HeaderProps>(
   ({ className = "", onOpenInquiry }, ref) => {
@@ -199,7 +158,7 @@ const Header = forwardRef<HTMLElement, HeaderProps>(
       }
     };
 
-    const isLinkActive = (link: (typeof NAV_LINKS)[0]) => {
+    const isLinkActive = (link: NavLinkItem) => {
       if (link.href === "/residence" && pathname.startsWith("/residence")) {
         return true;
       }
@@ -265,7 +224,7 @@ const Header = forwardRef<HTMLElement, HeaderProps>(
             </div>
 
             {/* Desktop Navigation */}
-            <nav className="hidden xl:flex items-center justify-center gap-2 xl:gap-2.5 2xl:gap-4 text-[10px] xl:text-[10.5px] 2xl:text-[11.5px] tracking-[0.08em] xl:tracking-[0.1em] 2xl:tracking-[0.16em] uppercase font-sans-body font-medium shrink-0">
+            <nav className="hidden xl:flex items-center justify-center gap-2 xl:gap-2 2xl:gap-3.5 text-[10px] xl:text-[10px] 2xl:text-[11px] tracking-[0.06em] xl:tracking-[0.08em] 2xl:tracking-[0.14em] uppercase font-sans-body font-medium shrink-0">
               {NAV_LINKS.map((link) => {
                 const active = isLinkActive(link);
                 const isResidences = link.name === "Residences";
@@ -603,7 +562,7 @@ const Header = forwardRef<HTMLElement, HeaderProps>(
               </button>
 
               <a
-                href="https://wa.me/923336660722?text=Hello,%20I%20am%20interested%20in%20Orion%20One"
+                href="https://wa.me/92030166633?text=Hello,%20I%20am%20interested%20in%20Orion%20One"
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => setMenuOpen(false)}

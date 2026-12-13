@@ -39,16 +39,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly",
     },
     { url: `${baseUrl}/commercial`, priority: 0.9, changeFrequency: "weekly" },
+    { url: `${baseUrl}/payment-plans`, priority: 0.9, changeFrequency: "weekly" },
     { url: `${baseUrl}/amenities`, priority: 0.8, changeFrequency: "monthly" },
     { url: `${baseUrl}/lakeside`, priority: 0.8, changeFrequency: "monthly" },
     { url: `${baseUrl}/location`, priority: 0.8, changeFrequency: "monthly" },
     { url: `${baseUrl}/about`, priority: 0.8, changeFrequency: "monthly" },
     { url: `${baseUrl}/contact`, priority: 0.8, changeFrequency: "monthly" },
     { url: `${baseUrl}/orion-one`, priority: 0.8, changeFrequency: "monthly" },
-    { url: `${baseUrl}/details`, priority: 0.7, changeFrequency: "monthly" },
-    { url: `${baseUrl}/listing`, priority: 0.7, changeFrequency: "monthly" },
     { url: `${baseUrl}/blogs`, priority: 0.7, changeFrequency: "weekly" },
-    { url: `${baseUrl}/events`, priority: 0.7, changeFrequency: "weekly" },
   ];
 
   return routes.map((r) => ({

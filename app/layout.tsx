@@ -119,14 +119,6 @@ export default function RootLayout({
     >
       <head suppressHydrationWarning>
         <JsonLd />
-        <script
-          id="scroll-restoration"
-          suppressHydrationWarning
-          dangerouslySetInnerHTML={{
-            __html:
-              "try{if('scrollRestoration' in history){history.scrollRestoration='manual';}window.scrollTo(0,0);if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){document.documentElement.dataset.reducedMotion='true';}}catch(e){}",
-          }}
-        />
       </head>
       <body className="min-h-screen bg-[#153D3D] text-[#EDE5DA] selection:bg-[#62AA9E] selection:text-[#153D3D]">
         <SmoothScroll>

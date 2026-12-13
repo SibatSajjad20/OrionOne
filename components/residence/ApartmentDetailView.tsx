@@ -624,10 +624,10 @@ export default function ApartmentDetailView({ suite }: ApartmentDetailViewProps)
 
             {/* Monumental Phone Number in Luxia Serif */}
             <a
-              href="tel:+923009079164"
+              href="tel:+92030166633"
               className="font-serif-heading font-luxia-display text-4xl sm:text-6xl md:text-7xl text-[#EDE5DA] hover:text-[#62AA9E] tracking-tight transition-colors inline-block select-none"
             >
-              +92 300 9079 164
+              +92 030 166633
             </a>
 
             <p className="font-sans-body text-[11px] uppercase tracking-[0.3em] text-[#62AA9E] font-semibold mt-3">

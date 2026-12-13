@@ -76,7 +76,7 @@ export default function ContactHero({ onOpenInquiry: _onOpenInquiry }: ContactHe
           ref={subtitleRef}
           className="font-sans-body text-sm sm:text-base lg:text-lg text-[#C9BFB1] font-light leading-relaxed max-w-2xl pt-6"
         >
-          Whether you are inquiring about private lakefront residences, premier commercial promenade spaces, or arranging an executive tour at our District 101 Show Suite, our leadership and architectural advisors are at your service.
+          Whether you are inquiring about private lakefront residences, premier commercial promenade spaces, or arranging an executive tour at our Orion One Show Suite, our leadership and architectural advisors are at your service.
         </p>
       </div>
 
@@ -90,7 +90,7 @@ export default function ContactHero({ onOpenInquiry: _onOpenInquiry }: ContactHe
             Headquarters & Suite
           </span>
           <p className="font-sans-body text-xs sm:text-sm text-[#EDE5DA] font-light leading-relaxed">
-            4th Floor, District 101, Business District Commercial
+            Lakeview Commercial, Sector F, DHA Phase III, Islamabad
           </p>
         </div>
 
@@ -108,7 +108,7 @@ export default function ContactHero({ onOpenInquiry: _onOpenInquiry }: ContactHe
             Direct Desk
           </span>
           <p className="font-sans-body text-xs sm:text-sm text-[#EDE5DA] font-light leading-relaxed">
-            0333 6660722 · +92 300 9079 164
+            +92 030 166633
           </p>
           <p className="font-sans-body text-xs text-[#C9BFB1]/70 font-light">
             spbuilderspk@gmail.com

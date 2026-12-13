@@ -48,9 +48,9 @@ export default function CommercialCtaBanner({ onOpenInquiry }: CommercialCtaBann
         <div className="pt-8 border-t border-[#EDE5DA]/10 flex flex-wrap items-center justify-center gap-2 sm:gap-6 text-xs text-[#808080] font-sans-body">
           <span>Show Suite Open Daily</span>
           <span className="hidden sm:inline">·</span>
-          <span>District 101, Bahria Phase VIII</span>
+          <span>Lakeview Commercial, Sector F, DHA Phase III, Islamabad</span>
           <span className="hidden sm:inline">·</span>
-          <span>+92 300 9079 164</span>
+          <span>+92 030 166633</span>
         </div>
       </div>
     </section>

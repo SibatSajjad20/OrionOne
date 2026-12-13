@@ -1,29 +1,43 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Image from "next/image";
 import { X, Check, MessageCircle, Calendar, Phone, User, Building } from "lucide-react";
 
 interface InquiryDrawerProps {
   isOpen: boolean;
   onClose: () => void;
+  defaultInterest?: string;
+  selectedUnitLabel?: string | null;
 }
 
-export default function InquiryDrawer({ isOpen, onClose }: InquiryDrawerProps) {
+export default function InquiryDrawer({
+  isOpen,
+  onClose,
+  defaultInterest,
+  selectedUnitLabel,
+}: InquiryDrawerProps) {
   const [submitted, setSubmitted] = useState(false);
+  const [interestOverride, setInterestOverride] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     fullName: "",
     contact: "",
-    interest: "Residences",
     preferredTiming: "Morning (10AM - 1PM)",
   });
+
+  const activeInterest = interestOverride ?? defaultInterest ?? "Residences";
+
+  const handleClose = useCallback(() => {
+    setInterestOverride(null);
+    onClose();
+  }, [onClose]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitted(true);
     setTimeout(() => {
       setSubmitted(false);
-      onClose();
+      handleClose();
     }, 2500);
   };
 
@@ -51,7 +65,7 @@ export default function InquiryDrawer({ isOpen, onClose }: InquiryDrawerProps) {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        onClose();
+        handleClose();
       }
     };
     if (isOpen) {
@@ -60,7 +74,7 @@ export default function InquiryDrawer({ isOpen, onClose }: InquiryDrawerProps) {
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [isOpen, onClose]);
+  }, [isOpen, handleClose]);
 
   if (!isOpen) return null;
 
@@ -69,7 +83,7 @@ export default function InquiryDrawer({ isOpen, onClose }: InquiryDrawerProps) {
       {/* Backdrop */}
       <div
         className="fixed inset-0 bg-[#081a1a]/85 backdrop-blur-md transition-opacity duration-300 cursor-pointer"
-        onClick={onClose}
+        onClick={handleClose}
         aria-label="Close modal overlay"
       />
 
@@ -91,7 +105,7 @@ export default function InquiryDrawer({ isOpen, onClose }: InquiryDrawerProps) {
               />
             </div>
             <button
-              onClick={onClose}
+              onClick={handleClose}
               className="p-2.5 sm:p-3 text-[#EDE5DA] bg-[#0d2828]/80 hover:bg-[#0d2828] border border-[#EDE5DA]/20 hover:border-[#62AA9E]/60 hover:text-[#62AA9E] transition-all rounded-full cursor-pointer active:scale-95 shadow-md flex items-center justify-center shrink-0"
               aria-label="Close drawer"
             >
@@ -109,6 +123,14 @@ export default function InquiryDrawer({ isOpen, onClose }: InquiryDrawerProps) {
             <p className="text-xs sm:text-sm text-[#EDE5DA]/80 font-light leading-relaxed">
               Experience the lakefront masterplan firsthand. Our private client advisors are available for discrete consultations at our Show Suite or via private video call.
             </p>
+            {selectedUnitLabel && (
+              <div className="mt-3 px-3.5 py-2.5 rounded-lg bg-[#0d2828] border border-[#62AA9E]/35 text-xs text-[#EDE5DA] font-sans-body">
+                <span className="text-[#62AA9E] uppercase tracking-[0.16em] text-[10px] font-semibold block mb-0.5">
+                  Selected Unit
+                </span>
+                <span className="font-light">{selectedUnitLabel}</span>
+              </div>
+            )}
           </div>
 
           {/* Form */}
@@ -165,8 +187,8 @@ export default function InquiryDrawer({ isOpen, onClose }: InquiryDrawerProps) {
                 <div className="relative flex items-center">
                   <Building className="absolute left-3.5 w-4 h-4 text-[#62AA9E]/70" />
                   <select
-                    value={formData.interest}
-                    onChange={(e) => setFormData({ ...formData, interest: e.target.value })}
+                    value={activeInterest}
+                    onChange={(e) => setInterestOverride(e.target.value)}
                     className="w-full bg-[#0d2828] border border-[#EDE5DA]/15 rounded-lg py-2.5 pl-10 pr-4 text-base sm:text-sm text-[#EDE5DA] focus:outline-none focus:border-[#62AA9E] transition-colors appearance-none cursor-pointer"
                   >
                     <option value="Residences">Lakefront Residences</option>
@@ -213,13 +235,19 @@ export default function InquiryDrawer({ isOpen, onClose }: InquiryDrawerProps) {
           </div>
 
           <a
-            href="https://wa.me/923009079164?text=Hello,%20I%20would%20like%20to%20inquire%20about%20Orion%20One%20lakefront%20development"
+            href={
+              selectedUnitLabel
+                ? `https://wa.me/92030166633?text=${encodeURIComponent(
+                    `Hello, I would like to inquire about Orion One (${selectedUnitLabel}).`
+                  )}`
+                : "https://wa.me/92030166633?text=Hello,%20I%20would%20like%20to%20inquire%20about%20Orion%20One%20lakefront%20development"
+            }
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center justify-center gap-2 w-full py-2.5 rounded-full border border-[#62AA9E]/40 hover:border-[#62AA9E] text-xs text-[#EDE5DA] hover:text-white transition-all bg-[#0d2828]/60"
           >
             <MessageCircle className="w-3.5 h-3.5 text-[#62AA9E]" />
-            <span>Direct WhatsApp Concierge (+92 300 9079 164)</span>
+            <span>Direct WhatsApp Concierge (+92 030 166633)</span>
           </a>
         </div>
       </div>

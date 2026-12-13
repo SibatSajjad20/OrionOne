@@ -108,19 +108,19 @@ function getSafeColFrame(colFrames: HTMLImageElement[], targetIdx: number): HTML
 const BRAND_PILLARS = [
   {
     name: "Lakefront",
-    desc: "Waterfront masterplanning putting open water and walking edges at the center of everyday life.",
+    desc: "Designed around open water and walkable paths so the lake is part of daily life.",
   },
   {
     name: "Wellness",
-    desc: "Spaces built around quiet, nature, landscaped trails, and dedicated restorative wellness facilities.",
+    desc: "Landscaped trails, fresh air, and quiet spaces to slow down and recharge.",
   },
   {
     name: "Community",
-    desc: "Dining, hospitality, and shared waterfront amenity designed to bring residents together.",
+    desc: "Lakeside dining, cafés, and shared outdoor spaces where neighbors naturally gather.",
   },
   {
     name: "Luxury",
-    desc: "Considered materials and detailing across residences and shared spaces, without excess or noise.",
+    desc: "Honest materials, careful detailing, and lasting finishes without unnecessary clutter.",
   },
 ];
 
@@ -144,7 +144,7 @@ const INVESTMENT_COLUMNS: InvestmentColumnConfig[] = [
     number: "01",
     title: "Commercial Arcade",
     subtitle: "High-End Galleria",
-    detail: "Double-height luxury fashion retail arcade and bespoke designer boutiques.",
+    detail: "Double-height retail spaces built for flagship stores, cafés, and everyday footfall.",
     folder: "column-1-frames",
   },
   {
@@ -152,7 +152,7 @@ const INVESTMENT_COLUMNS: InvestmentColumnConfig[] = [
     number: "02",
     title: "Curated Residences",
     subtitle: "Panoramic Lake Living",
-    detail: "Expansive open-plan living with floor-to-ceiling glass and private sunset balconies.",
+    detail: "Bright, open apartments with floor-to-ceiling glass and private terraces facing the lake.",
     folder: "column-2-frames",
   },
   {
@@ -160,7 +160,7 @@ const INVESTMENT_COLUMNS: InvestmentColumnConfig[] = [
     number: "03",
     title: "Signature Amenities",
     subtitle: "Promenade & Fine Dining",
-    detail: "Lakeside open-air fine dining terraces, wellness club, and scenic waterfront promenade.",
+    detail: "Waterfront dining, a residents' wellness club, and shaded walkways along the shore.",
     folder: "column-3-frames",
   },
 ];
@@ -231,6 +231,7 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
   const scene2LogoAnchorRef = useRef<HTMLDivElement>(null); // Scene 2 Waterfront left heading
   const sceneUnveilingLogoAnchorRef = useRef<HTMLDivElement>(null); // Scene 2.5 Unveiling
   const scene3LogoAnchorRef = useRef<HTMLDivElement>(null); // Scene 3 District Masterplan top
+  const scene4LogoAnchorRef = useRef<HTMLDivElement>(null); // Scene 4 Investment top
   const col1LogoAnchorRef = useRef<HTMLDivElement>(null); // Scene 4 Column 1 top
   const col2LogoAnchorRef = useRef<HTMLDivElement>(null); // Scene 4 Column 2 top
   const col3LogoAnchorRef = useRef<HTMLDivElement>(null); // Scene 4 Column 3 top
@@ -255,6 +256,7 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
       scene2: scene2LogoAnchorRef,
       sceneUnveiling: sceneUnveilingLogoAnchorRef,
       scene3: scene3LogoAnchorRef,
+      scene4: scene4LogoAnchorRef,
       col1: col1LogoAnchorRef,
       col2: col2LogoAnchorRef,
       col3: col3LogoAnchorRef,
@@ -1351,21 +1353,23 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
         {/* Directional Soft Vignette Scrim: Darkens bottom on mobile, right on desktop */}
         <div className="absolute inset-0 bg-gradient-to-t from-[#0d2828]/95 via-[#0d2828]/55 via-35% to-transparent sm:bg-gradient-to-l sm:from-[#0d2828]/90 sm:via-[#0d2828]/45 sm:to-transparent pointer-events-none -z-10" />
 
-        <div className="relative max-w-xl text-left sm:text-right pb-[env(safe-area-inset-bottom,0px)]">
-          <div
-            ref={scene1LogoAnchorRef}
-            className="w-12 h-12 sm:w-14 sm:h-14 mr-auto sm:ml-auto mb-3 pointer-events-none flex items-center justify-center opacity-0"
-            aria-hidden="true"
-          />
-          <h1 className="type-display font-luxia-display text-[34px] sm:text-5xl lg:text-6xl text-[#EDE5DA] leading-[1.05] tracking-[-0.01em]">
-            <span className="block">A New Horizon</span>
-            <span className="type-display-accent block font-luxia-display text-[#62AA9E] mt-0">
-              of Luxury.
-            </span>
-          </h1>
+        <div className="relative max-w-2xl text-left sm:text-right pb-[env(safe-area-inset-bottom,0px)]">
+          <div className="flex items-center gap-4 sm:gap-5 sm:justify-end">
+            <div
+              ref={scene1LogoAnchorRef}
+              className="w-9 h-9 sm:w-11 sm:h-11 shrink-0 pointer-events-none flex items-center justify-center opacity-0"
+              aria-hidden="true"
+            />
+            <h1 className="type-display font-luxia-display text-[34px] sm:text-5xl lg:text-6xl text-[#EDE5DA] leading-[1.05] tracking-[-0.01em]">
+              <span className="block">A New Horizon</span>
+              <span className="type-display-accent block font-luxia-display text-[#62AA9E] mt-0">
+                of Luxury.
+              </span>
+            </h1>
+          </div>
 
           <p className="font-sans-body text-sm sm:text-base lg:text-lg font-light not-italic text-[#EDE5DA]/90 leading-relaxed max-w-xl mt-4 sm:mt-6 sm:ml-auto">
-            &quot;Where architecture flows like water and every view inspires.&quot;
+            Thoughtful architecture set right on the lake, built for natural light, open air, and quiet water views.
           </p>
         </div>
       </div>
@@ -1381,22 +1385,24 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
         {/* Directional Soft Vignette Scrim: Darkens bottom on mobile, left on desktop */}
         <div className="absolute inset-0 bg-gradient-to-t from-[#0d2828]/95 via-[#0d2828]/55 via-35% to-transparent sm:bg-gradient-to-r sm:from-[#0d2828]/90 sm:via-[#0d2828]/45 sm:to-transparent pointer-events-none -z-10" />
 
-        <div className="relative max-w-xl text-left pb-[env(safe-area-inset-bottom,0px)]">
-          <div
-            ref={scene2LogoAnchorRef}
-            className="w-12 h-12 sm:w-14 sm:h-14 mb-3 pointer-events-none flex items-center justify-center"
-            aria-hidden="true"
-          />
+        <div className="relative max-w-2xl text-left pb-[env(safe-area-inset-bottom,0px)]">
+          <div className="flex items-center gap-4 sm:gap-5">
+            <div
+              ref={scene2LogoAnchorRef}
+              className="w-9 h-9 sm:w-11 sm:h-11 shrink-0 pointer-events-none flex items-center justify-center opacity-0"
+              aria-hidden="true"
+            />
 
-          <h2 className="type-section font-luxia-display text-[34px] sm:text-5xl lg:text-6xl text-[#EDE5DA] leading-[1.05] tracking-[-0.01em]">
-            <span className="block">Life,{" "}</span>
-            <span className="type-display-accent block font-luxia-display text-[#62AA9E] mt-0">
-              by the Water.
-            </span>
-          </h2>
+            <h2 className="type-section font-luxia-display text-[34px] sm:text-5xl lg:text-6xl text-[#EDE5DA] leading-[1.05] tracking-[-0.01em]">
+              <span className="block">Life,{" "}</span>
+              <span className="type-display-accent block font-luxia-display text-[#62AA9E] mt-0">
+                by the Water.
+              </span>
+            </h2>
+          </div>
 
           <p className="text-xs sm:text-base font-sans-body text-[#EDE5DA]/90 font-light leading-relaxed max-w-md drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)] mt-4 sm:mt-6">
-            A lakefront address shaped around views, movement, nature and everyday living.
+            Mornings along the water, sunlit terraces, and a neighborhood designed around the lake.
           </p>
         </div>
       </div>
@@ -1415,22 +1421,24 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
         <div className="relative max-w-[1720px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 xl:gap-16 items-center py-8 sm:py-12">
           {/* Left Column: Narrative Headline & Unveiling Story */}
           <div className="lg:col-span-4 xl:col-span-4 text-left flex flex-col justify-center order-2 lg:order-1 pr-0 lg:pr-4">
-            {/* 3D Orion Logo Anchor (Logo smoothly rests here during the unveiling) */}
-            <div
-              ref={sceneUnveilingLogoAnchorRef}
-              className="w-12 h-12 sm:w-14 sm:h-14 mb-4 pointer-events-none flex items-center justify-center opacity-0"
-              aria-hidden="true"
-            />
+            {/* 3D Orion Logo Anchor (Logo rests beside heading during unveiling) */}
+            <div className="flex items-center gap-3.5 sm:gap-4">
+              <div
+                ref={sceneUnveilingLogoAnchorRef}
+                className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 pointer-events-none flex items-center justify-center opacity-0"
+                aria-hidden="true"
+              />
 
-            <h2 className="type-section font-luxia-display text-[30px] sm:text-4xl lg:text-[42px] xl:text-5xl text-[#EDE5DA] leading-[1.08] tracking-[-0.01em]">
-              <span className="block">Where Prestige</span>
-              <span className="type-display-accent block font-luxia-display text-[#62AA9E] mt-1">
-                Meets the Water’s Edge.
-              </span>
-            </h2>
+              <h2 className="type-section font-luxia-display text-[30px] sm:text-4xl lg:text-[42px] xl:text-5xl text-[#EDE5DA] leading-[1.08] tracking-[-0.01em]">
+                <span className="block">Where Prestige</span>
+                <span className="type-display-accent block font-luxia-display text-[#62AA9E] mt-1">
+                  Meets the Water’s Edge.
+                </span>
+              </h2>
+            </div>
 
             <p className="font-sans-body text-sm sm:text-base font-light text-[#EDE5DA]/85 leading-relaxed drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)] mt-4 sm:mt-6 max-w-md">
-              Orion One is officially unveiled in DHA Phase 3. A triumph of refined architecture and serene lakefront living, it marks the dawn of an enduring legacy.
+              Now unveiled in DHA Phase III. Thoughtfully designed residences and retail terraces set along the waterfront.
             </p>
 
             {/* Quick Actions */}
@@ -1587,19 +1595,21 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
         className="absolute inset-0 z-30 opacity-0 pointer-events-none"
       >
         {/* Section Header */}
-        <div className="absolute top-20 sm:top-28 left-6 sm:left-12 lg:left-16 right-6 sm:right-auto max-w-sm sm:max-w-lg z-30">
-          <div
-            ref={scene3LogoAnchorRef}
-            className="w-10 h-10 sm:w-12 sm:h-12 mb-1.5 pointer-events-none flex items-center justify-center"
-            aria-hidden="true"
-          />
+        <div className="absolute top-20 sm:top-28 left-6 sm:left-12 lg:left-16 right-6 sm:right-auto max-w-md sm:max-w-xl z-30">
+          <div className="flex items-center gap-3.5 sm:gap-4">
+            <div
+              ref={scene3LogoAnchorRef}
+              className="w-8 h-8 sm:w-10 sm:h-10 shrink-0 pointer-events-none flex items-center justify-center opacity-0"
+              aria-hidden="true"
+            />
 
-          <h2 className="type-section font-luxia-display text-[28px] sm:text-4xl lg:text-5xl text-[#EDE5DA] leading-[1.1] tracking-[-0.01em]">
-            <span className="block">The Lakefront</span>
-            <span className="type-display-accent block font-luxia-display text-[#62AA9E] mt-0">
-              at the Heart of DHA Phase III.
-            </span>
-          </h2>
+            <h2 className="type-section font-luxia-display text-[28px] sm:text-4xl lg:text-5xl text-[#EDE5DA] leading-[1.1] tracking-[-0.01em]">
+              <span className="block">The Lakefront</span>
+              <span className="type-display-accent block font-luxia-display text-[#62AA9E] mt-0">
+                at the Heart of DHA Phase III.
+              </span>
+            </h2>
+          </div>
         </div>
       </div>
 
@@ -1612,14 +1622,21 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
         className="absolute inset-0 w-full h-full z-20 opacity-0 pointer-events-none overflow-hidden bg-[#0d2828]"
       >
         {/* Floating Top Header across the 3 columns */}
-        <div className="absolute top-0 left-0 right-0 z-30 pointer-events-none pt-20 sm:pt-28 lg:pt-32 pb-14 sm:pb-20 bg-gradient-to-b from-[#153D3D] via-[#153D3D]/80 to-transparent">
+        <div className="absolute top-0 left-0 right-0 z-30 pointer-events-none pt-16 sm:pt-24 lg:pt-28 pb-14 sm:pb-20 bg-gradient-to-b from-[#153D3D] via-[#153D3D]/80 to-transparent">
           <div className="w-full max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10">
-            <h2 className="type-section font-luxia-display text-[28px] sm:text-4xl lg:text-5xl text-[#EDE5DA] leading-[1.1] tracking-[-0.01em]">
-              Where Lifestyle{" "}
-              <span className="type-display-accent font-luxia-display text-[#62AA9E]">
-                Meets Investment.
-              </span>
-            </h2>
+            <div className="flex items-center gap-3.5 sm:gap-4">
+              <div
+                ref={scene4LogoAnchorRef}
+                className="w-8 h-8 sm:w-10 sm:h-10 shrink-0 pointer-events-none flex items-center justify-center opacity-0"
+                aria-hidden="true"
+              />
+              <h2 className="type-section font-luxia-display text-[28px] sm:text-4xl lg:text-5xl text-[#EDE5DA] leading-[1.1] tracking-[-0.01em]">
+                Where Lifestyle{" "}
+                <span className="type-display-accent font-luxia-display text-[#62AA9E]">
+                  Meets Investment.
+                </span>
+              </h2>
+            </div>
           </div>
         </div>
 
@@ -1809,15 +1826,15 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
 
         <div className="relative max-w-6xl mx-auto w-full">
           {/* Section Header */}
-          <div className="text-center space-y-2 sm:space-y-3 mb-6 sm:mb-10 lg:mb-12">
-            {/* Scene 5 Anchor: Top of Destination label */}
+          <div className="flex items-center justify-center gap-3.5 sm:gap-5 mb-6 sm:mb-10 lg:mb-12">
+            {/* Scene 5 Anchor: Beside Destination heading */}
             <div
               ref={scene5LogoAnchorRef}
-              className="w-11 h-11 sm:w-14 sm:h-14 mx-auto mb-1 pointer-events-none flex items-center justify-center"
+              className="w-9 h-9 sm:w-11 sm:h-11 shrink-0 pointer-events-none flex items-center justify-center opacity-0"
               aria-hidden="true"
             />
 
-            <h2 className="type-section font-luxia-display text-[34px] sm:text-5xl lg:text-6xl text-[#EDE5DA] tracking-[-0.01em] leading-[1.05]">
+            <h2 className="type-section font-luxia-display text-[30px] sm:text-5xl lg:text-6xl text-[#EDE5DA] tracking-[-0.01em] leading-[1.05] text-left">
               <span className="block">A Destination.</span>
               <span className="type-display-accent block font-luxia-display text-[#62AA9E] mt-0">
                 More Than an Address.
@@ -1852,19 +1869,21 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
         id="closing"
         className="absolute inset-0 flex flex-col items-center justify-center text-center max-w-4xl mx-auto px-4 sm:px-6 z-20 opacity-0 pointer-events-none"
       >
-        {/* 3D Orion Logo Docking Anchor */}
-        <div
-          ref={closingLogoTargetRef}
-          className="w-12 h-12 sm:w-16 sm:h-16 mx-auto mb-6 sm:mb-8 pointer-events-none flex items-center justify-center relative"
-          aria-hidden="true"
-        />
+        {/* 3D Orion Logo Docking Anchor beside heading */}
+        <div className="flex items-center justify-center gap-4 sm:gap-6 mb-10">
+          <div
+            ref={closingLogoTargetRef}
+            className="w-10 h-10 sm:w-12 sm:h-12 shrink-0 pointer-events-none flex items-center justify-center relative opacity-0"
+            aria-hidden="true"
+          />
 
-        <h2 className="type-section font-luxia-display text-[38px] sm:text-6xl lg:text-7xl text-[#EDE5DA] tracking-[-0.01em] leading-[1.05] text-center mx-auto mb-10">
-          <span className="block">The Future</span>
-          <span className="type-display-accent block font-luxia-display text-[#62AA9E] mt-0">
-            Has an Address.
-          </span>
-        </h2>
+          <h2 className="type-section font-luxia-display text-[34px] sm:text-6xl lg:text-7xl text-[#EDE5DA] tracking-[-0.01em] leading-[1.05] text-left">
+            <span className="block">The Future</span>
+            <span className="type-display-accent block font-luxia-display text-[#62AA9E] mt-0">
+              Has an Address.
+            </span>
+          </h2>
+        </div>
 
         {/* Dual Actions from 01 - Home Page.pdf */}
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 w-full max-w-md px-2 sm:px-0">
@@ -1939,7 +1958,7 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
               Where Prestige Meets the Water’s Edge
             </h3>
             <p className="font-sans-body text-xs sm:text-sm text-[#EDE5DA]/70 font-light mt-1">
-              Orion One is officially unveiled in DHA Phase 3. A triumph of refined architecture and serene lakefront living, it marks the dawn of an enduring legacy.
+              Take a look inside the official unveiling of Orion One in DHA Phase III, Islamabad.
             </p>
           </div>
         </div>

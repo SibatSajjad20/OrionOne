@@ -44,7 +44,12 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/event",
-        destination: "/events",
+        destination: "/blogs",
+        permanent: true,
+      },
+      {
+        source: "/events",
+        destination: "/blogs",
         permanent: true,
       },
     ];
@@ -92,15 +97,19 @@ const nextConfig: NextConfig = {
           },
         ],
       },
-      {
-        source: "/(images|videos|fonts|_next/static)/:path*",
-        headers: [
-          {
-            key: "Cache-Control",
-            value: "public, max-age=31536000, immutable",
-          },
-        ],
-      },
+      ...(process.env.NODE_ENV === "production"
+        ? [
+            {
+              source: "/(images|videos|fonts|_next/static)/:path*",
+              headers: [
+                {
+                  key: "Cache-Control",
+                  value: "public, max-age=31536000, immutable",
+                },
+              ],
+            },
+          ]
+        : []),
     ];
   },
 };

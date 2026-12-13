@@ -94,9 +94,9 @@ export default function LakesideCtaBanner({ onOpenInquiry }: LakesideCtaBannerPr
         <div className="pt-10 border-t border-[#EDE5DA]/10 flex flex-wrap items-center justify-center gap-4 sm:gap-6 text-xs text-[#808080] font-sans-body">
           <span>Show Suite Open Daily · 10AM – 6PM</span>
           <span className="hidden sm:inline">·</span>
-          <span>District 101, Bahria Phase VIII</span>
+          <span>Lakeview Commercial, Sector F, DHA Phase III, Islamabad</span>
           <span className="hidden sm:inline">·</span>
-          <span>0333 6660722</span>
+          <span>+92 030 166633</span>
         </div>
       </div>
     </section>

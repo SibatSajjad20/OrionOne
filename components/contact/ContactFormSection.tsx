@@ -40,7 +40,7 @@ const PORTFOLIO_OPTIONS: PortfolioOption[] = [
   {
     id: "ShowSuite",
     title: "Show Suite Tour",
-    subtitle: "District 101 Private Walkthrough",
+    subtitle: "Orion One Private Walkthrough",
   },
   {
     id: "Advisory",
@@ -436,17 +436,10 @@ export default function ContactFormSection() {
                       </span>
                       <div className="flex flex-wrap items-center gap-x-2 text-[#EDE5DA]">
                         <a
-                          href="tel:03336660722"
+                          href="tel:+92030166633"
                           className="hover:text-[#62AA9E] transition-colors font-medium"
                         >
-                          0333 6660722
-                        </a>
-                        <span className="text-[#EDE5DA]/30">·</span>
-                        <a
-                          href="tel:+923009079164"
-                          className="hover:text-[#62AA9E] transition-colors"
-                        >
-                          +92 300 9079 164
+                          +92 030 166633
                         </a>
                       </div>
                     </div>
@@ -460,7 +453,7 @@ export default function ContactFormSection() {
                         Instant WhatsApp Consultation
                       </span>
                       <a
-                        href="https://wa.me/923336660722?text=Hello,%20I%20am%20inquiring%20about%20Orion%20One"
+                        href="https://wa.me/92030166633?text=Hello,%20I%20am%20inquiring%20about%20Orion%20One"
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1.5 text-xs text-[#EDE5DA] hover:text-[#62AA9E] font-medium transition-colors"
@@ -508,10 +501,10 @@ export default function ContactFormSection() {
                         Show Suite Physical Address
                       </span>
                       <p className="text-[#EDE5DA] font-light leading-relaxed">
-                        4th Floor, District 101, Business District Commercial
+                        Lakeview Commercial, Sector F, DHA Phase III, Islamabad
                       </p>
                       <a
-                        href="https://maps.google.com/?q=District+101+Business+District+Commercial+Phase+8+Bahria+Town+Rawalpindi"
+                        href="https://maps.app.goo.gl/2GdfDg4sLZvA3dRm6"
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1.5 text-xs text-[#62AA9E] hover:text-[#EDE5DA] font-medium transition-colors pt-1"

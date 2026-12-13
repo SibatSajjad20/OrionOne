@@ -27,11 +27,11 @@ export default function JsonLd() {
         image: "https://orionone.com.pk/images/hero-lakefront.jpg",
         description:
           "Orion One is a landmark luxury lakefront destination in DHA Phase III, Islamabad — luxury residences, commercial terraces, and lakeside lifestyle developed by SP Builders.",
-        telephone: "+92 300 9079 164",
+        telephone: "+92 030 166633",
         email: "info@orionone.com.pk",
         address: {
           "@type": "PostalAddress",
-          streetAddress: "Sector F, DHA Phase III",
+          streetAddress: "Lakeview Commercial, Sector F, DHA Phase III",
           addressLocality: "Islamabad",
           addressRegion: "Islamabad Capital Territory",
           postalCode: "44000",
@@ -39,8 +39,8 @@ export default function JsonLd() {
         },
         geo: {
           "@type": "GeoCoordinates",
-          latitude: 33.5262,
-          longitude: 73.1362,
+          latitude: 33.4910066,
+          longitude: 73.1607473,
         },
         sameAs: [
           "https://www.facebook.com/orionone.com.pk",

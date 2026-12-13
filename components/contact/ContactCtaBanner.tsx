@@ -38,7 +38,7 @@ export default function ContactCtaBanner({ onOpenInquiry }: ContactCtaBannerProp
           </button>
 
           <a
-            href="https://wa.me/923336660722?text=Hello,%20I%20would%20like%20to%20schedule%20a%20consultation%20with%20SP%20Builders"
+            href="https://wa.me/92030166633?text=Hello,%20I%20would%20like%20to%20schedule%20a%20consultation%20with%20SP%20Builders"
             target="_blank"
             rel="noopener noreferrer"
             className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#0d2828] hover:bg-[#153D3D] text-[#EDE5DA] border border-[#EDE5DA]/20 font-sans-body font-semibold text-[11px] uppercase tracking-[0.15em] px-7 py-4 rounded-full transition-all duration-300 shadow-lg"

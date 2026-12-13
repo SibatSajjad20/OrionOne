@@ -24,10 +24,10 @@ export default function BlogsPage() {
             Orion One Journal
           </span>
           <h1 className="font-serif-heading font-luxia-display text-4xl sm:text-6xl lg:text-7xl font-light text-[#EDE5DA] tracking-tight leading-[1.08]">
-            Blogs
+            Blogs &amp; Events
           </h1>
           <p className="font-sans-body text-sm sm:text-base text-[#EDE5DA]/80 font-light leading-relaxed max-w-xl mx-auto pt-2">
-            Architectural perspectives, construction milestones, and waterfront stories.
+            Architectural perspectives, construction milestones, private showcases, and waterfront gatherings.
           </p>
         </div>
       </main>

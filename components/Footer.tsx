@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowUp, Mail, Phone, MapPin, Clock, ArrowRight } from "lucide-react";
 import { scrollToY } from "@/lib/scrollTo";
+import { NAV_LINKS } from "@/lib/navigation";
 
 export default function Footer() {
   const scrollToTop = () => {
@@ -54,45 +55,15 @@ export default function Footer() {
                 Quick Links
               </span>
               <div className="flex flex-col space-y-1 text-xs sm:text-sm text-[#EDE5DA]/85 font-light">
-                <Link href="/" className="hover:text-[#62AA9E] transition-colors py-0.5">
-                  Home
-                </Link>
-                <Link href="/orion-one" className="hover:text-[#62AA9E] transition-colors py-0.5">
-                  Orion One
-                </Link>
-                <Link href="/residence" className="hover:text-[#62AA9E] transition-colors py-0.5">
-                  Residences
-                </Link>
-                <Link href="/about" className="hover:text-[#62AA9E] transition-colors py-0.5">
-                  About Us
-                </Link>
-                <Link href="/commercial" className="hover:text-[#62AA9E] transition-colors py-0.5">
-                  Commercial
-                </Link>
-                <Link href="/listing" className="hover:text-[#62AA9E] transition-colors py-0.5">
-                  Listing
-                </Link>
-                <Link href="/details" className="hover:text-[#62AA9E] transition-colors py-0.5">
-                  Details
-                </Link>
-                <Link href="/lakeside" className="hover:text-[#62AA9E] transition-colors py-0.5">
-                  Lakeside Experience
-                </Link>
-                <Link href="/location" className="hover:text-[#62AA9E] transition-colors py-0.5">
-                  Location
-                </Link>
-                <Link href="/amenities" className="hover:text-[#62AA9E] transition-colors py-0.5">
-                  Amenities
-                </Link>
-                <Link href="/blogs" className="hover:text-[#62AA9E] transition-colors py-0.5">
-                  Blogs
-                </Link>
-                <Link href="/events" className="hover:text-[#62AA9E] transition-colors py-0.5">
-                  Events
-                </Link>
-                <Link href="/contact" className="hover:text-[#62AA9E] transition-colors py-0.5">
-                  Contact Us
-                </Link>
+                {NAV_LINKS.map((link) => (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    className="hover:text-[#62AA9E] transition-colors py-0.5"
+                  >
+                    {link.name}
+                  </Link>
+                ))}
               </div>
             </div>
 
@@ -166,25 +137,18 @@ export default function Footer() {
               <div className="flex items-start gap-2.5">
                 <MapPin className="w-4 h-4 text-[#62AA9E] shrink-0 mt-0.5" />
                 <p>
-                  4th Floor, District 101, Business District Commercial,<br />
-                  Phase 8, Bahria Town, Rawalpindi / Islamabad
+                  Lakeview Commercial, Sector F,<br />
+                  DHA Phase III, Islamabad
                 </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                 <Phone className="w-4 h-4 text-[#62AA9E] shrink-0" />
                 <a
-                  href="tel:03336660722"
+                  href="tel:+92030166633"
                   className="hover:text-[#62AA9E] transition-colors py-0.5"
                 >
-                  0333 6660722
-                </a>
-                <span className="text-[#808080]">/</span>
-                <a
-                  href="tel:+923009079164"
-                  className="hover:text-[#62AA9E] transition-colors py-0.5"
-                >
-                  +92 300 9079 164
+                  +92 030 166633
                 </a>
               </div>
 
@@ -200,7 +164,7 @@ export default function Footer() {
 
               <div className="pt-1.5">
                 <a
-                  href="https://maps.google.com/?q=District+101+Business+District+Commercial+Phase+8+Bahria+Town+Rawalpindi"
+                  href="https://maps.app.goo.gl/2GdfDg4sLZvA3dRm6"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 text-[#62AA9E] hover:text-[#EDE5DA] transition-colors font-medium text-xs tracking-wider group"

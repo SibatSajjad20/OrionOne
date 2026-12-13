@@ -11,6 +11,7 @@ export interface OrionLogoTargetRefs {
   scene2?: React.RefObject<HTMLElement | null>;
   sceneUnveiling?: React.RefObject<HTMLElement | null>;
   scene3?: React.RefObject<HTMLElement | null>;
+  scene4?: React.RefObject<HTMLElement | null>;
   col1?: React.RefObject<HTMLElement | null>;
   col2?: React.RefObject<HTMLElement | null>;
   col3?: React.RefObject<HTMLElement | null>;
@@ -90,21 +91,23 @@ export default function OrionLogoScrollWheel({
     scene2: AnchorCoord;
     sceneUnveiling: AnchorCoord;
     scene3: AnchorCoord;
+    scene4: AnchorCoord;
     col1: AnchorCoord;
     col2: AnchorCoord;
     col3: AnchorCoord;
     scene5: AnchorCoord;
     scene6: AnchorCoord;
   }>({
-    scene1: { x: 0, y: 0, size: 58 },
-    scene2: { x: 0, y: 0, size: 54 },
-    sceneUnveiling: { x: 0, y: 0, size: 54 },
-    scene3: { x: 0, y: 0, size: 48 },
-    col1: { x: 0, y: 0, size: 42 },
-    col2: { x: 0, y: 0, size: 42 },
-    col3: { x: 0, y: 0, size: 42 },
-    scene5: { x: 0, y: 0, size: 52 },
-    scene6: { x: 0, y: 0, size: 64 },
+    scene1: { x: 0, y: 0, size: 42 },
+    scene2: { x: 0, y: 0, size: 40 },
+    sceneUnveiling: { x: 0, y: 0, size: 40 },
+    scene3: { x: 0, y: 0, size: 38 },
+    scene4: { x: 0, y: 0, size: 38 },
+    col1: { x: 0, y: 0, size: 32 },
+    col2: { x: 0, y: 0, size: 32 },
+    col3: { x: 0, y: 0, size: 32 },
+    scene5: { x: 0, y: 0, size: 40 },
+    scene6: { x: 0, y: 0, size: 46 },
   });
 
   // Handle click to advance to next narrative milestone
@@ -144,7 +147,7 @@ export default function OrionLogoScrollWheel({
     }
   }, [onWheelClick, progressRef]);
 
-  // Measure and cache target coordinates
+  // Measure and cache target coordinates (compensating for any GSAP y-offset on parent sections)
   const updateAllAnchorCoords = useCallback(() => {
     const container = containerRef.current;
     if (!container) return;
@@ -153,68 +156,116 @@ export default function OrionLogoScrollWheel({
     const height = Math.max(container.clientHeight, 1);
     const isMobile = width < 768;
 
-    // Unveiling Anchor
-    const unvRef = targetRefsHolder.current?.sceneUnveiling;
-    if (unvRef && unvRef.current) {
-      const rect = unvRef.current.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0) {
-        cachedCoordsRef.current.sceneUnveiling = {
-          x: rect.left - containerRect.left + rect.width * 0.5,
-          y: rect.top - containerRect.top + rect.height * 0.5,
-          size: Math.max(rect.width, rect.height),
-        };
-      }
-    }
+    const measureRef = (refObj?: React.RefObject<HTMLElement | null>): AnchorCoord | null => {
+      if (!refObj || !refObj.current) return null;
+      const el = refObj.current;
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return null;
 
-    // CTA Target
-    const tRef = targetRefHolder.current;
-    if (tRef && tRef.current) {
-      const rect = tRef.current.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0) {
-        cachedCoordsRef.current.scene6 = {
-          x: rect.left - containerRect.left + rect.width * 0.5,
-          y: rect.top - containerRect.top + rect.height * 0.5,
-          size: Math.max(rect.width, rect.height),
-        };
-        return;
+      // Subtract any active GSAP translateY from ancestor section wrappers so we always cache the resting y=0 position
+      let ancestorYOffset = 0;
+      let parent: HTMLElement | null = el.parentElement;
+      while (parent && parent !== container) {
+        const tf = getComputedStyle(parent).transform;
+        if (tf && tf !== "none") {
+          const matrix = new DOMMatrixReadOnly(tf);
+          ancestorYOffset += matrix.m42;
+        }
+        parent = parent.parentElement;
       }
-    }
-    cachedCoordsRef.current.scene6 = {
-      x: width * 0.5,
-      y: isMobile ? height * 0.32 : height * 0.36,
-      size: isMobile ? 54 : 64,
+
+      return {
+        x: rect.left - containerRect.left + rect.width * 0.5,
+        y: rect.top - ancestorYOffset - containerRect.top + rect.height * 0.5,
+        size: Math.max(rect.width, rect.height),
+      };
     };
+
+    const refs = targetRefsHolder.current;
+    const m1 = measureRef(refs?.scene1);
+    if (m1) cachedCoordsRef.current.scene1 = m1;
+
+    const m2 = measureRef(refs?.scene2);
+    if (m2) cachedCoordsRef.current.scene2 = m2;
+
+    const mUnv = measureRef(refs?.sceneUnveiling);
+    if (mUnv) cachedCoordsRef.current.sceneUnveiling = mUnv;
+
+    const m3 = measureRef(refs?.scene3);
+    if (m3) cachedCoordsRef.current.scene3 = m3;
+
+    const m4 = measureRef(refs?.scene4);
+    if (m4) cachedCoordsRef.current.scene4 = m4;
+
+    const m5 = measureRef(refs?.scene5);
+    if (m5) cachedCoordsRef.current.scene5 = m5;
+
+    const m6 = measureRef(refs?.scene6) || measureRef(targetRefHolder.current);
+    if (m6) {
+      cachedCoordsRef.current.scene6 = m6;
+    } else {
+      cachedCoordsRef.current.scene6 = {
+        x: width * 0.5,
+        y: isMobile ? height * 0.32 : height * 0.36,
+        size: isMobile ? 40 : 48,
+      };
+    }
   }, []);
 
-  // Return companion position: glides to left above heading during Launch Unveiling, docks to CTA at closing
+  // Return companion position: smoothly animates from heading to heading across all chapters
   const getJourneyPos = (prog: number, width: number, height: number): AnchorCoord => {
     const isMobile = width < 768;
     const isTablet = width >= 768 && width < 1024;
-    const wheelPixelSize = isMobile ? 44 : isTablet ? 50 : 56;
-    const wheelRightMargin = isMobile ? 32 : isTablet ? 42 : 52;
-    const fixedCoord: AnchorCoord = {
-      x: width - wheelRightMargin,
+    const fallbackSize = isMobile ? 34 : isTablet ? 38 : 42;
+    const fallbackCoord: AnchorCoord = {
+      x: width - (isMobile ? 32 : isTablet ? 42 : 52),
       y: height * 0.5,
-      size: wheelPixelSize,
+      size: fallbackSize,
     };
 
-    // Unveiling video chapter: glide cleanly to left anchor above headline so video player on right is 100% unobstructed
-    if (prog >= 0.19 && prog <= 0.35) {
-      const unvCoord = cachedCoordsRef.current.sceneUnveiling;
-      if (unvCoord && unvCoord.x > 0) {
-        const inT = smoothstep((prog - 0.19) / (0.22 - 0.19));
-        const outT = smoothstep((prog - 0.32) / (0.35 - 0.32));
-        const blend = inT * (1 - outT);
-        return lerpCoord(fixedCoord, unvCoord, blend);
-      }
-    }
+    const c = cachedCoordsRef.current;
+    const valid = (coord: AnchorCoord) => (coord.x > 0 && coord.y > 0 ? coord : fallbackCoord);
 
-    if (prog >= 0.88) {
-      const ctaCoord = cachedCoordsRef.current.scene6;
-      const ctaT = smoothstep((prog - 0.88) / (0.95 - 0.88));
-      return lerpCoord(fixedCoord, ctaCoord, ctaT);
-    }
-    return fixedCoord;
+    const s1 = valid(c.scene1);
+    const s2 = valid(c.scene2);
+    const sUnv = valid(c.sceneUnveiling);
+    const s3 = valid(c.scene3);
+    const s4 = valid(c.scene4);
+    const s5 = valid(c.scene5);
+    const s6 = valid(c.scene6);
+
+    // 1. Scene 1: "A New Horizon of Luxury." (0.000 -> 0.070)
+    if (prog < 0.070) return s1;
+    // Glide Scene 1 -> Scene 2 (0.070 -> 0.118)
+    if (prog < 0.118) return lerpCoord(s1, s2, smoothstep((prog - 0.070) / (0.118 - 0.070)));
+
+    // 2. Scene 2: "Life, by the Water." (0.118 -> 0.190)
+    if (prog < 0.190) return s2;
+    // Glide Scene 2 -> Unveiling (0.190 -> 0.228)
+    if (prog < 0.228) return lerpCoord(s2, sUnv, smoothstep((prog - 0.190) / (0.228 - 0.190)));
+
+    // 3. Unveiling: "Where Prestige Meets the Water's Edge." (0.228 -> 0.318)
+    if (prog < 0.318) return sUnv;
+    // Glide Unveiling -> Scene 3 (0.318 -> 0.365)
+    if (prog < 0.365) return lerpCoord(sUnv, s3, smoothstep((prog - 0.318) / (0.365 - 0.318)));
+
+    // 4. Scene 3: "The Lakefront at the Heart of DHA Phase III." (0.365 -> 0.445)
+    if (prog < 0.445) return s3;
+    // Glide Scene 3 -> Scene 4 (0.445 -> 0.485)
+    if (prog < 0.485) return lerpCoord(s3, s4, smoothstep((prog - 0.445) / (0.485 - 0.445)));
+
+    // 5. Scene 4: "Where Lifestyle Meets Investment." (0.485 -> 0.730)
+    if (prog < 0.730) return s4;
+    // Glide Scene 4 -> Scene 5 (0.730 -> 0.768)
+    if (prog < 0.768) return lerpCoord(s4, s5, smoothstep((prog - 0.730) / (0.768 - 0.730)));
+
+    // 6. Scene 5: "A Destination. More Than an Address." (0.768 -> 0.855)
+    if (prog < 0.855) return s5;
+    // Glide Scene 5 -> Scene 6 (0.855 -> 0.898)
+    if (prog < 0.898) return lerpCoord(s5, s6, smoothstep((prog - 0.855) / (0.898 - 0.855)));
+
+    // 7. Scene 6: "The Future Has an Address." (0.898 -> 1.000)
+    return s6;
   };
 
   // Manage intro travel transition from loading screen to journey
@@ -376,6 +427,13 @@ export default function OrionLogoScrollWheel({
     };
 
     window.addEventListener("resize", handleResize);
+    const resizeObserver =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(() => handleResize())
+        : null;
+    if (resizeObserver) {
+      resizeObserver.observe(container);
+    }
 
     // Progressive coordinate measurement updates after initial paint and fonts load
     const timer1 = setTimeout(updateAllAnchorCoords, 300);
@@ -542,6 +600,9 @@ export default function OrionLogoScrollWheel({
       isCancelled = true;
       cancelAnimationFrame(animFrameId);
       window.removeEventListener("resize", handleResize);
+      if (resizeObserver) {
+        resizeObserver.disconnect();
+      }
       clearTimeout(timer1);
       clearTimeout(timer2);
       clearTimeout(timer3);

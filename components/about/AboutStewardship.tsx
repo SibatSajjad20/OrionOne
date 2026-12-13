@@ -178,7 +178,7 @@ export default function AboutStewardship({ onOpenInquiry }: AboutStewardshipProp
                     Show Suite Address
                   </span>
                   <p className="text-[#EDE5DA]/90 font-light leading-relaxed">
-                    4th Floor, District 101, Business District, Bahria Town (Phase VIII), Rawalpindi, Islamabad.
+                    Lakeview Commercial, Sector F, DHA Phase III, Islamabad.
                   </p>
                 </div>
 
@@ -205,13 +205,13 @@ export default function AboutStewardship({ onOpenInquiry }: AboutStewardshipProp
               </button>
 
               <a
-                href="https://wa.me/923009079164?text=Hello,%20I%20would%20like%20to%20inquire%20about%20Orion%20One"
+                href="https://wa.me/92030166633?text=Hello,%20I%20would%20like%20to%20inquire%20about%20Orion%20One"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="w-full flex flex-col sm:flex-row items-center justify-between gap-1 sm:gap-2 text-xs font-medium uppercase tracking-[0.2em] text-[#EDE5DA]/90 hover:text-[#62AA9E] px-5 sm:px-8 py-3.5 sm:py-4 border border-[#EDE5DA]/20 hover:border-[#62AA9E]/40 rounded-full transition-all duration-300 text-center sm:text-left"
               >
                 <span>WhatsApp Private Desk</span>
-                <span className="font-sans-body text-[11px] text-[#62AA9E] font-medium tracking-wider">+92 300 9079 164</span>
+                <span className="font-sans-body text-[11px] text-[#62AA9E] font-medium tracking-wider">+92 030 166633</span>
               </a>
             </div>
           </div>

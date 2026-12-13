@@ -78,8 +78,12 @@ export default function SmoothScroll({
 
     window.__orionScroll = { velocity: 0, progress: 0, direction: 1 };
 
+    const mql = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (mql.matches) {
+      document.documentElement.dataset.reducedMotion = "true";
+    }
     const reduced =
-      document.documentElement.dataset.reducedMotion === "true";
+      mql.matches || document.documentElement.dataset.reducedMotion === "true";
 
     const profile = wheelProfile();
     const lenis = new Lenis({
@@ -103,7 +107,6 @@ export default function SmoothScroll({
     window.addEventListener("lenis:stop", handleLenisStop);
     window.addEventListener("lenis:start", handleLenisStart);
 
-    const mql = window.matchMedia("(prefers-reduced-motion: reduce)");
     const onMotionChange = (e: MediaQueryListEvent) => {
       if (e.matches) {
         document.documentElement.dataset.reducedMotion = "true";
