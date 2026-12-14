@@ -11,7 +11,6 @@ import ResidenceHero from "@/components/residence/ResidenceHero";
 import ResidencePerspective from "@/components/residence/ResidencePerspective";
 import ResidencePhilosophy from "@/components/residence/ResidencePhilosophy";
 import ResidenceLifestyle from "@/components/residence/ResidenceLifestyle";
-import ResidenceWaterfront from "@/components/residence/ResidenceWaterfront";
 import ResidenceCtaBanner from "@/components/residence/ResidenceCtaBanner";
 
 if (typeof window !== "undefined") {
@@ -48,9 +47,6 @@ export default function ResidencePage() {
 
         {/* Life Beyond Your Door (Resort Amenities & Promenade) */}
         <ResidenceLifestyle />
-
-        {/* Lakefront Living (Panoramic Shoreline Frame) */}
-        <ResidenceWaterfront />
 
         {/* Closing Concierge Banner */}
         <ResidenceCtaBanner onOpenInquiry={() => setIsInquiryOpen(true)} />

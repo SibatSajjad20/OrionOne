@@ -194,7 +194,7 @@ export default function OrionOneMasterplan({ onOpenInquiry }: OrionOneMasterplan
           </h2>
 
           <p className="font-sans-body text-xs sm:text-base lg:text-lg text-[#EDE5DA]/90 font-light max-w-2xl mx-auto leading-relaxed">
-            Private residences, premier commercial terraces, and resort-style amenities come together in Islamabad&apos;s premier lakeside masterplan.
+            Private residences, curated commercial terraces, and resort-style amenities come together in Islamabad&apos;s landmark lakeside masterplan.
           </p>
 
           <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-5 w-full sm:w-auto mx-auto">

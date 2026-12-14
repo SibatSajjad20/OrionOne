@@ -43,14 +43,6 @@ const OPPORTUNITIES: OpportunityItem[] = [
     alt: "Boutique Retail Arcade and Galleria",
   },
   {
-    id: "offices",
-    title: "Corporate Offices",
-    description:
-      "A premium setting for businesses and private family offices seeking a distinctive commercial address.",
-    image: "/images/commercial/slide-podium.jpg",
-    alt: "Corporate Offices and Commercial Podium",
-  },
-  {
     id: "lifestyle",
     title: "Lifestyle Businesses",
     description:

@@ -24,19 +24,19 @@ interface DestinationPillar {
 const DESTINATION_PILLARS: DestinationPillar[] = [
   {
     id: "residences",
-    title: "Residences",
+    title: "Lakeside Residences",
     image: "/images/orion-one/lakefront-view.jpg",
     alt: "Thoughtfully planned residences at Orion One",
   },
   {
     id: "commercial",
-    title: "Commercial",
+    title: "Curated Commercial",
     image: "/images/orion-one/commercial-lobby.jpg",
     alt: "Curated commercial terraces and retail at Orion One",
   },
   {
     id: "wellness",
-    title: "Wellness",
+    title: "Restorative Wellness",
     image: "/images/gym.jpg",
     alt: "Wellness and recreation facilities at Orion One",
   },

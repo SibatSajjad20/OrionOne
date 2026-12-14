@@ -5,7 +5,7 @@ interface CommercialTaglineTickerProps {
 }
 
 const TAGLINE =
-  "Five curated commercial categories tailored to businesses that value architectural distinction, affluent demographics, and a premier lakefront address.";
+  "Five curated commercial categories tailored to businesses that value architectural distinction, affluent demographics, and a prestigious lakefront address.";
 
 export default function CommercialTaglineTicker({
   className = "",

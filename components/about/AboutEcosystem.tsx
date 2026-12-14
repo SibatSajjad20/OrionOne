@@ -40,7 +40,7 @@ const realms: Realm[] = [
     elevation: "GROUND AND FIRST FLOOR // LAKEFRONT ARCADE",
     tagline: "Lakeview Commercial Promenade",
     description:
-      "Ground and first floor spaces tailored for flagship luxury showrooms, boutique retailers, and corporate offices seeking premier visibility along the most anticipated shoreline in DHA Phase III.",
+      "Ground and first floor spaces tailored for flagship luxury showrooms, boutique retailers, and corporate offices seeking prime visibility along the most anticipated shoreline in DHA Phase III.",
     image: "/images/about/commercial-arcade.png",
     alt: "Orion One Commercial Promenade and Retail Frontage",
     specs: [

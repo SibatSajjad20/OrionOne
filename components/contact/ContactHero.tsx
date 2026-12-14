@@ -76,7 +76,7 @@ export default function ContactHero({ onOpenInquiry: _onOpenInquiry }: ContactHe
           ref={subtitleRef}
           className="font-sans-body text-sm sm:text-base lg:text-lg text-[#C9BFB1] font-light leading-relaxed max-w-2xl pt-6"
         >
-          Whether you are inquiring about private lakefront residences, premier commercial promenade spaces, or arranging an executive tour at our Orion One Show Suite, our leadership and architectural advisors are at your service.
+          Whether you are inquiring about private lakefront residences, curated commercial promenade spaces, or arranging an executive tour at our Orion One Show Suite, our leadership and architectural advisors are at your service.
         </p>
       </div>
 

@@ -11,7 +11,6 @@ import LakesideTicker from "@/components/lakeside/LakesideTicker";
 import LakesideHeart from "@/components/lakeside/LakesideHeart";
 import LakesidePromenade from "@/components/lakeside/LakesidePromenade";
 import LakesideDailyRhythm from "@/components/lakeside/LakesideDailyRhythm";
-import LakesideDining from "@/components/lakeside/LakesideDining";
 import LakesideWellness from "@/components/lakeside/LakesideWellness";
 import LakesideDestination from "@/components/lakeside/LakesideDestination";
 import LakesideCtaBanner from "@/components/lakeside/LakesideCtaBanner";
@@ -53,9 +52,6 @@ export default function LakesidePage() {
 
         {/* Chapter 05: Flagship Scroll Experience 02 — Pinned Day-to-Night Ambient Scrubber */}
         <LakesideDailyRhythm />
-
-        {/* Chapter 06: Waterfront Dining Terraces & Culinary Pavilions */}
-        <LakesideDining />
 
         {/* Chapter 07: Wellness by the Water (Infinity Pool & Fitness Club with Staggered Parallax) */}
         <LakesideWellness onOpenInquiry={() => setIsInquiryOpen(true)} />
