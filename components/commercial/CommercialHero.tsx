@@ -12,24 +12,20 @@ interface CommercialHeroProps {
 
 const SLIDES = [
   {
-    src: "/images/commercial/slide-retail.jpg",
+    src: "/images/commercial/hero-family-dining.jpg",
+    alt: "Waterfront Family Dining Terraces at Orion One",
+  },
+  {
+    src: "/images/commercial/hero-lakefront-tower-hq.png",
+    alt: "Orion One Lakefront Tower and Shoreline Promenade",
+  },
+  {
+    src: "/images/commercial/hero-waterfront-cafe-hq.jpg",
+    alt: "Lakeview Café, Waterfront Dining, and Dancing Fountains at Orion One",
+  },
+  {
+    src: "/images/commercial/hero-retail-arcade-hq.jpeg",
     alt: "Curated Retail Promenade and High-End Luxury Boutiques at Orion One",
-  },
-  {
-    src: "/images/commercial/slide-podium.jpg",
-    alt: "Orion One Lakefront Commercial Podium Architecture",
-  },
-  {
-    src: "/images/commercial/slide-dining.jpg",
-    alt: "Waterfront Dining Terraces along the Shoreline at Orion One",
-  },
-  {
-    src: "/images/commercial/slide-aerial.jpg",
-    alt: "Aerial Lakeview Commercial and Dancing Fountains",
-  },
-  {
-    src: "/images/commercial/slide-deck.jpg",
-    alt: "Open-Air Sunset Terraces Overlooking the Lake",
   },
 ];
 
@@ -139,6 +135,7 @@ export default function CommercialHero({ onOpenInquiry }: CommercialHeroProps) {
                   alt={slide.alt}
                   fill
                   priority
+                  quality={95}
                   sizes="100vw"
                   className="object-cover object-center"
                 />

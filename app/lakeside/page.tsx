@@ -7,7 +7,6 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import InquiryDrawer from "@/components/InquiryDrawer";
 import LakesideHero from "@/components/lakeside/LakesideHero";
-import LakesideTicker from "@/components/lakeside/LakesideTicker";
 import LakesideHeart from "@/components/lakeside/LakesideHeart";
 import LakesidePromenade from "@/components/lakeside/LakesidePromenade";
 import LakesideDailyRhythm from "@/components/lakeside/LakesideDailyRhythm";
@@ -40,9 +39,6 @@ export default function LakesidePage() {
       <main className="relative">
         {/* Chapter 01: Hero with Cinematic Waterfront Video & Parallax Depth */}
         <LakesideHero onOpenInquiry={() => setIsInquiryOpen(true)} />
-
-        {/* Chapter 02: Unhurried Moving Lakeside Strip */}
-        <LakesideTicker />
 
         {/* Chapter 03: The Lake at the Heart of Orion One (Shoreline & Terrace Horizons) */}
         <LakesideHeart />

@@ -55,18 +55,19 @@ interface UrbanPart {
   description: string;
   image: string;
   alt: string;
+  objectPosition?: string;
 }
 
 const URBAN_PARTS: UrbanPart[] = [
   {
-    id: "education",
+    id: "security",
     number: "01",
-    title: "Education",
-    subtitle: "Schools and universities",
+    title: "Security",
+    subtitle: "24/7 DHA surveillance and gated security",
     description:
-      "Prestigious academic campuses, reputable grammar schools, and higher education institutes within easy reach of Sector F.",
-    image: "/images/location/education-campus.jpeg",
-    alt: "Educational institutions and university campuses near Sector F DHA Phase III",
+      "Round-the-clock DHA surveillance, centralized monitoring rooms, and dedicated patrol teams ensuring safe, gated community living.",
+    image: "/images/location/security-control-room.jpg",
+    alt: "DHA Phase III 24/7 security control room and surveillance monitoring center",
   },
   {
     id: "healthcare",
@@ -89,24 +90,15 @@ const URBAN_PARTS: UrbanPart[] = [
     alt: "Retail arcade and curated lakefront dining terraces",
   },
   {
-    id: "business",
-    number: "04",
-    title: "Business",
-    subtitle: "Established business districts",
-    description:
-      "Centralized corporate headquarters, financial complexes, and professional executive offices driving regional commerce.",
-    image: "/images/location/urban-business.jpg",
-    alt: "Corporate towers and commercial business districts",
-  },
-  {
     id: "growth",
-    number: "05",
+    number: "04",
     title: "Future Growth",
     subtitle: "Future growth corridors",
     description:
       "Direct positioning along Islamabad's master-planned metropolitan expansion corridors ensuring sustained capital value.",
     image: "/images/location/urban-growth.jpg",
     alt: "Expanding masterplan corridors and metropolitan infrastructure",
+    objectPosition: "object-[center_85%]",
   },
 ];
 
@@ -556,7 +548,7 @@ export default function LocationAddressConnectivity() {
                   src={a.image}
                   alt={a.name}
                   fill
-                  priority={idx === 0}
+                  quality={90}
                   sizes="100vw"
                   className="object-cover object-center"
                 />
@@ -621,7 +613,7 @@ export default function LocationAddressConnectivity() {
         </div>
 
         {/* ========================================================================= */}
-        {/* LAYER 5: THE 5 URBAN ECOSYSTEM SLIDES (SLIDE IN FROM LEFT SEQUENTIALLY)   */}
+        {/* LAYER 5: THE 4 URBAN ECOSYSTEM SLIDES (SLIDE IN FROM LEFT SEQUENTIALLY)   */}
         {/* ========================================================================= */}
         {URBAN_PARTS.map((item, idx) => (
           <div
@@ -644,9 +636,9 @@ export default function LocationAddressConnectivity() {
                 src={item.image}
                 alt={item.alt}
                 fill
-                priority={idx === 0}
+                quality={92}
                 sizes="100vw"
-                className="object-cover object-center"
+                className={`object-cover ${item.objectPosition ?? "object-center"}`}
               />
 
               {/* Dynamic Depth Shade Overlay */}

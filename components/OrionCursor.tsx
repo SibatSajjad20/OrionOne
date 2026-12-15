@@ -438,11 +438,15 @@ export default function OrionCursor() {
       // Feed smooth rotational momentum from cursor glide
       spinAccumulator += Math.min(moveDist * 0.28, 14);
 
-      const hitEl =
-        e.target instanceof Element
-          ? e.target
-          : document.elementFromPoint(e.clientX, e.clientY);
-      resolveTargetState(hitEl, e.clientX, e.clientY);
+      const now = performance.now();
+      if (now - lastPointProbeTime > 32) {
+        lastPointProbeTime = now;
+        const hitEl =
+          e.target instanceof Element
+            ? e.target
+            : document.elementFromPoint(e.clientX, e.clientY);
+        resolveTargetState(hitEl, e.clientX, e.clientY);
+      }
     };
 
     const onScroll = () => {

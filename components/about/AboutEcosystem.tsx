@@ -25,7 +25,7 @@ const realms: Realm[] = [
     tagline: "Prestige Lakefront Sanctuary",
     description:
       "Elevated one and two bedroom residences conceived around light, quiet, and expansive water horizons. Balconies are engineered as true outdoor living rooms hovering directly above the lake.",
-    image: "/images/about/lakefront-balcony.jpg",
+    image: "/new images orion/Firefly 8k ultra-high sharp and detailed architectural photo of a la.png",
     alt: "Orion One Private Balcony with Uninterrupted Lake Views",
     specs: [
       { label: "Orientation", detail: "Uninterrupted 180 degree panoramic lake horizon" },
@@ -73,7 +73,7 @@ const realms: Realm[] = [
     tagline: "Movement, Stillness and Recovery",
     description:
       "A holistic health sanctuary featuring a cantilevered horizon infinity pool, double height fitness club, dedicated steam and sauna suites, and tranquil private treatment rooms.",
-    image: "/images/about/wellness-pool.png",
+    image: "/new images orion/GYM.jpg.jpeg",
     alt: "Orion One Cantilevered Infinity Pool and Spa Suite",
     specs: [
       { label: "Aquatics", detail: "Cantilevered infinity pool overlooking open water" },
@@ -89,7 +89,7 @@ const realms: Realm[] = [
     tagline: "Where Waterfront Life Gathers",
     description:
       "A continuous shoreline promenade connecting landscaped botanical trails, social courtyards, and the tranquil Orion Mosque, masterplanned to foster genuine human connection.",
-    image: "/images/about/lake-side-view.jpg",
+    image: "/new images orion/Firefly recreate 8k ultra realistic shot motion blurred people in t.png",
     alt: "Shoreline Promenade and Surrounding Landscape",
     specs: [
       { label: "Connectivity", detail: "Continuous pedestrian shoreline walking and jogging trail" },

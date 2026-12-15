@@ -15,7 +15,8 @@ const nextConfig: NextConfig = {
   // All current assets are served locally from public/.
   images: {
     formats: ["image/avif", "image/webp"],
-    deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048],
+    qualities: [75, 90, 95, 100],
+    deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048, 3840],
     imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
   },
 
@@ -100,7 +101,8 @@ const nextConfig: NextConfig = {
       ...(process.env.NODE_ENV === "production"
         ? [
             {
-              source: "/(images|videos|fonts|_next/static)/:path*",
+              source:
+                "/(images|videos|fonts|_next/static|hero-frames|video-frames|closing-frames|column-1-frames|column-2-frames|column-3-frames)/:path*",
               headers: [
                 {
                   key: "Cache-Control",

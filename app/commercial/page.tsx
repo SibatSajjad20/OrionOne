@@ -7,7 +7,6 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import InquiryDrawer from "@/components/InquiryDrawer";
 import CommercialHero from "@/components/commercial/CommercialHero";
-import CommercialTaglineTicker from "@/components/commercial/CommercialTaglineTicker";
 import CommercialOpportunities from "@/components/commercial/CommercialOpportunities";
 import CommercialAdvantage from "@/components/commercial/CommercialAdvantage";
 import CommercialEcosystem from "@/components/commercial/CommercialEcosystem";
@@ -39,10 +38,7 @@ export default function CommercialPage() {
         {/* Section 01: Hero with Cinematic Slideshow */}
         <CommercialHero onOpenInquiry={() => setIsInquiryOpen(true)} />
 
-        {/* Section 02: Moving Commercial Tagline Strip */}
-        <CommercialTaglineTicker />
-
-        {/* Section 03: Full-Screen Scroll Stacking Opportunities Showcase */}
+        {/* Section 02: Full-Screen Scroll Stacking Opportunities Showcase */}
         <CommercialOpportunities />
 
         {/* Section 04: The Commercial Advantage Quad */}

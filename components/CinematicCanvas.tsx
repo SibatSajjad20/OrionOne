@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useCallback, useMemo, memo } from "react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/all";
 import { ArrowRight, Play, Pause, Volume2, VolumeX, Maximize2, X } from "lucide-react";
@@ -23,7 +24,8 @@ if (typeof window !== "undefined") {
 // or configure chapter-specific frame sequences below.
 // ---------------------------------------------------------------------------
 const HERO_FRAMES_COUNT = 240;
-const TOTAL_FRAMES = 410;
+const CLOSING_FRAMES_COUNT = 24;
+const TOTAL_FRAMES = 346 + CLOSING_FRAMES_COUNT;
 const COLUMN_FRAMES_COUNT = 240;
 const COL3_FRAMES_COUNT = 120;
 
@@ -43,7 +45,7 @@ const CHAPTER_DEFS: ChapterDef[] = [
   { id: "scene2", name: "Architecture", startIdx: 0, endIdx: 239, anchorIdx: 0 },        // hero-frames 1..240 (Architecture + Waterfront)
   { id: "scene5", name: "Masterplan", startIdx: 240, endIdx: 311, anchorIdx: 240 },      // video-frames 205..276 (pure Masterplan)
   { id: "scene4", name: "Destination", startIdx: 312, endIdx: 345, anchorIdx: 312 },     // video-frames 164..197 (Infinity Pool)
-  { id: "scene7", name: "Closing", startIdx: 346, endIdx: 409, anchorIdx: 346 },         // video-frames 330..393
+  { id: "scene7", name: "Closing", startIdx: 346, endIdx: 369, anchorIdx: 346 },         // closing-frames 1..24
 ];
 
 function getMainFrameUrl(idx: number): string {
@@ -59,8 +61,8 @@ function getMainFrameUrl(idx: number): string {
     const frameNum = String(idx - 312 + 164).padStart(4, "0");
     return `/video-frames/frame_${frameNum}.webp`;
   }
-  const frameNum = String(idx - 346 + 330).padStart(4, "0");
-  return `/video-frames/frame_${frameNum}.webp`;
+  const frameNum = String(idx - 346 + 1).padStart(4, "0");
+  return `/closing-frames/frame_${frameNum}.webp`;
 }
 
 // Bidirectional, chapter-clamped safe frame lookup
@@ -188,9 +190,9 @@ function getGlobalFramesCache(): OrionFramesCache | null {
     return moduleFramesCache;
   }
   if (typeof window !== "undefined") {
-    const win = window as unknown as { __orionFramesCacheV4?: OrionFramesCache };
-    if (win.__orionFramesCacheV4?.isLoaded && win.__orionFramesCacheV4.mainFrames.length === TOTAL_FRAMES) {
-      moduleFramesCache = win.__orionFramesCacheV4;
+    const win = window as unknown as { __orionFramesCacheV7?: OrionFramesCache };
+    if (win.__orionFramesCacheV7?.isLoaded && win.__orionFramesCacheV7.mainFrames.length === TOTAL_FRAMES) {
+      moduleFramesCache = win.__orionFramesCacheV7;
       return moduleFramesCache;
     }
   }
@@ -200,7 +202,7 @@ function getGlobalFramesCache(): OrionFramesCache | null {
 function setGlobalFramesCache(cache: OrionFramesCache): void {
   moduleFramesCache = cache;
   if (typeof window !== "undefined") {
-    (window as unknown as { __orionFramesCacheV4?: OrionFramesCache }).__orionFramesCacheV4 = cache;
+    (window as unknown as { __orionFramesCacheV7?: OrionFramesCache }).__orionFramesCacheV7 = cache;
   }
 }
 
@@ -492,15 +494,16 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
 
       const drawBackdrop = () => {
         const grad = ctx.createRadialGradient(
-          canvas.width * 0.5,
-          canvas.height * 0.4,
+          canvas.width * 0.3,
+          canvas.height * 0.45,
           0,
-          canvas.width * 0.5,
+          canvas.width * 0.45,
           canvas.height * 0.5,
-          Math.max(canvas.width, canvas.height) * 0.75
+          Math.max(canvas.width, canvas.height) * 0.85
         );
-        grad.addColorStop(0, "#123434");
-        grad.addColorStop(1, "#081a1a");
+        grad.addColorStop(0, "#1b4a4a");
+        grad.addColorStop(0.5, "#153D3D");
+        grad.addColorStop(1, "#091c1c");
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
       };
@@ -508,84 +511,29 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
       const drawFrame = (img: HTMLImageElement, alpha: number) => {
         if (!img.complete || img.naturalWidth === 0) return;
 
-        const isPortraitOnLandscape =
-          img.height > img.width && canvas.width > canvas.height * 1.05;
-
         if (alpha < 0.999) {
           ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
         }
 
-        if (isPortraitOnLandscape) {
-          // Zoomed-out full-height framing for portrait video on landscape viewports
-          ctx.fillStyle = "#081a1a";
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
+        // Full-bleed cover across all viewports for 16:9 HD & landscape sequences
+        const hRatio = canvas.width / img.width;
+        const vRatio = canvas.height / img.height;
+        const ratio = Math.max(hRatio, vRatio);
 
-          if (!ambientCanvasRef.current && typeof document !== "undefined") {
-            const ac = document.createElement("canvas");
-            ac.width = 16;
-            ac.height = 28;
-            ambientCanvasRef.current = ac;
-          }
-          const ac = ambientCanvasRef.current;
-          if (ac) {
-            const actx = ac.getContext("2d");
-            if (actx) {
-              actx.drawImage(img, 0, 0, ac.width, ac.height);
-              const prevAlpha = ctx.globalAlpha;
-              ctx.globalAlpha = prevAlpha * 0.16;
-              const hR = canvas.width / ac.width;
-              const vR = canvas.height / ac.height;
-              const r = Math.max(hR, vR);
-              ctx.drawImage(
-                ac,
-                0,
-                0,
-                ac.width,
-                ac.height,
-                (canvas.width - ac.width * r) / 2,
-                (canvas.height - ac.height * r) / 2,
-                ac.width * r,
-                ac.height * r
-              );
-              ctx.globalAlpha = prevAlpha;
-            }
-          }
+        const centerShift_x = (canvas.width - img.width * ratio) / 2;
+        const centerShift_y = (canvas.height - img.height * ratio) / 2;
 
-          const ratio = Math.min(canvas.width / img.width, canvas.height / img.height);
-          const drawW = img.width * ratio;
-          const drawH = img.height * ratio;
-          ctx.drawImage(
-            img,
-            0,
-            0,
-            img.width,
-            img.height,
-            (canvas.width - drawW) / 2,
-            (canvas.height - drawH) / 2,
-            drawW,
-            drawH
-          );
-        } else {
-          // Full-bleed cover for mobile viewports and landscape scene sequences
-          const hRatio = canvas.width / img.width;
-          const vRatio = canvas.height / img.height;
-          const ratio = Math.max(hRatio, vRatio);
-
-          const centerShift_x = (canvas.width - img.width * ratio) / 2;
-          const centerShift_y = (canvas.height - img.height * ratio) / 2;
-
-          ctx.drawImage(
-            img,
-            0,
-            0,
-            img.width,
-            img.height,
-            centerShift_x,
-            centerShift_y,
-            img.width * ratio,
-            img.height * ratio
-          );
-        }
+        ctx.drawImage(
+          img,
+          0,
+          0,
+          img.width,
+          img.height,
+          centerShift_x,
+          centerShift_y,
+          img.width * ratio,
+          img.height * ratio
+        );
 
         if (alpha < 0.999) {
           ctx.globalAlpha = 1.0;
@@ -841,6 +789,30 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
         hasAnimatedEntrance.current = true;
       }
 
+      if (!cached.mainFrames[238] || !cached.mainFrames[241] || !cached.mainFrames[1]) {
+        const missingTasks: (() => Promise<void>)[] = [];
+        for (let i = 0; i < TOTAL_FRAMES; i++) {
+          if (!cached.mainFrames[i]) {
+            const idx = i;
+            missingTasks.push(async () => {
+              if (isCancelled) return;
+              const img = await loadImage(getMainFrameUrl(idx));
+              if (!isCancelled) {
+                cached.mainFrames[idx] = img;
+              }
+            });
+          }
+        }
+        if (missingTasks.length > 0) {
+          runWorkerPool(missingTasks, 16).then(() => {
+            if (!isCancelled) {
+              framesRef.current = cached.mainFrames;
+              lastFrameIndexRef.current = -99;
+            }
+          });
+        }
+      }
+
       if (!cached.col1Frames[COLUMN_FRAMES_COUNT - 1] || !cached.col3Frames[COL3_FRAMES_COUNT - 1]) {
         loadColumnFramesBackground(cached.col1Frames, cached.col2Frames, cached.col3Frames);
       }
@@ -855,49 +827,34 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
     const col2Frames: HTMLImageElement[] = new Array(COLUMN_FRAMES_COUNT);
     const col3Frames: HTMLImageElement[] = new Array(COL3_FRAMES_COUNT);
 
-    // Priority preload sequence for instantaneous preloader completion:
-    // Loads even frames + boundary anchors of Hero (0..239),
-    // plus all frames of Scene 5 (240..311), Scene 4 (312..345), and Scene 7 (346..409).
-    // Odd infill frames for Hero stream immediately after at top priority for full 24fps.
-    const activeIndices: number[] = [];
+    // Progressive 3-tier preload sequence for fast initial unlock (~1s) with 0 visual compromises:
+    // - Phase 0 (Blocking gate): Opening Hero frames (0..12 even) + 12-frame Hero keyframes + Chapter anchors (240, 312, 346)
+    // - Phase 1 (Immediate background stream): Remaining Hero even frames + Scene 5, 4, 7 + Column starter posters
+    // - Phase 2 (Full 24fps infill): Remaining Hero odd frames + Column milestone & infill frames
+    const phase0Indices: number[] = [];
+    const phase1MainIndices: number[] = [];
     const infillScene12Indices: number[] = [];
-    for (let i = 0; i <= 239; i++) {
-      if (i % 2 === 0 || i === 239) activeIndices.push(i);
-      else infillScene12Indices.push(i);
+
+    const phase0Set = new Set<number>([239, 240, 312, 346]);
+    for (let i = 0; i <= 12; i += 2) phase0Set.add(i);
+    for (let i = 24; i <= 228; i += 12) phase0Set.add(i);
+
+    for (let i = 0; i < TOTAL_FRAMES; i++) {
+      if (phase0Set.has(i)) {
+        phase0Indices.push(i);
+      } else if (i <= 239 && i % 2 === 1) {
+        infillScene12Indices.push(i);
+      } else {
+        phase1MainIndices.push(i);
+      }
     }
-    for (let i = 240; i <= 311; i++) activeIndices.push(i);
-    for (let i = 312; i <= 345; i++) activeIndices.push(i);
-    for (let i = 346; i <= 409; i++) activeIndices.push(i);
 
     const startPreload = async () => {
       let loadedCount = 0;
-      const totalCount = activeIndices.length;
+      const totalCount = phase0Indices.length;
 
-      // Initial column poster keyframes
-      const col1Initial = loadImage("/column-1-frames/frame_0001.webp").then((img) => {
-        if (isCancelled) return;
-        col1Frames[0] = img;
-        col1FramesRef.current = col1Frames;
-        col1LastFrameRef.current = 0;
-        renderFrameToColumnCanvas(col1CanvasRef.current, col1CtxRef, img);
-      });
-      const col2Initial = loadImage("/column-2-frames/frame_0001.webp").then((img) => {
-        if (isCancelled) return;
-        col2Frames[0] = img;
-        col2FramesRef.current = col2Frames;
-        col2LastFrameRef.current = 0;
-        renderFrameToColumnCanvas(col2CanvasRef.current, col2CtxRef, img);
-      });
-      const col3Initial = loadImage("/column-3-frames/frame_0001.webp").then((img) => {
-        if (isCancelled) return;
-        col3Frames[0] = img;
-        col3FramesRef.current = col3Frames;
-        col3LastFrameRef.current = 0;
-        renderFrameToColumnCanvas(col3CanvasRef.current, col3CtxRef, img);
-      });
-
-      // Active sequence tasks — loads priority narrative frames and pre-decodes them off-thread
-      const mainTasks = activeIndices.map((idx) => async () => {
+      // Active Phase 0 tasks — loads critical opening & anchor frames off-thread
+      const mainTasks = phase0Indices.map((idx) => async () => {
         const img = await loadImage(getMainFrameUrl(idx));
         if (isCancelled) return;
         loadedFrames[idx] = img;
@@ -906,14 +863,14 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
         setLoadingProgress(percent);
       });
 
-      // Robust fallback safety timeout (15s maximum) guarantees scroll is never permanently locked
+      // Robust fallback safety timeout (10s maximum) guarantees scroll is never permanently locked
       const timeoutPromise = new Promise<void>((resolve) => {
-        setTimeout(resolve, 15000);
+        setTimeout(resolve, 10000);
       });
 
-      // Run parallel workers for 100% of priority narrative frames
+      // Run parallel workers for Phase 0 critical frames only
       await Promise.race([
-        Promise.all([col1Initial, col2Initial, col3Initial, runWorkerPool(mainTasks, 16)]),
+        runWorkerPool(mainTasks, 16),
         timeoutPromise,
       ]);
 
@@ -973,7 +930,49 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
         );
       }
 
-      // Immediately stream remaining odd 24fps frames for Scene 1 & Scene 2, then column frames
+      // Stream Phase 1 (remaining Hero even frames + Scene 5/4/7 + Column starter posters) immediately in background
+      const col1Initial = loadImage("/column-1-frames/frame_0001.webp").then((img) => {
+        if (isCancelled) return;
+        col1Frames[0] = img;
+        col1FramesRef.current = col1Frames;
+        col1LastFrameRef.current = 0;
+        renderFrameToColumnCanvas(col1CanvasRef.current, col1CtxRef, img);
+      });
+      const col2Initial = loadImage("/column-2-frames/frame_0001.webp").then((img) => {
+        if (isCancelled) return;
+        col2Frames[0] = img;
+        col2FramesRef.current = col2Frames;
+        col2LastFrameRef.current = 0;
+        renderFrameToColumnCanvas(col2CanvasRef.current, col2CtxRef, img);
+      });
+      const col3Initial = loadImage("/column-3-frames/frame_0001.webp").then((img) => {
+        if (isCancelled) return;
+        col3Frames[0] = img;
+        col3FramesRef.current = col3Frames;
+        col3LastFrameRef.current = 0;
+        renderFrameToColumnCanvas(col3CanvasRef.current, col3CtxRef, img);
+      });
+
+      const phase1Tasks = phase1MainIndices.map((idx) => async () => {
+        if (isCancelled) return;
+        const img = await loadImage(getMainFrameUrl(idx));
+        if (!isCancelled) {
+          loadedFrames[idx] = img;
+        }
+      });
+
+      await Promise.all([
+        col1Initial,
+        col2Initial,
+        col3Initial,
+        runWorkerPool(phase1Tasks, 16),
+      ]);
+      if (isCancelled) return;
+
+      framesRef.current = loadedFrames;
+      lastFrameIndexRef.current = -99;
+
+      // Phase 2: Stream remaining odd 24fps frames for Scene 1 & Scene 2, then column frames
       const infillMainTasks = infillScene12Indices.map((idx) => async () => {
         if (isCancelled) return;
         const img = await loadImage(getMainFrameUrl(idx));
@@ -1057,9 +1056,9 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
         targetBlendFrameRef.current = -1;
         targetBlendAlphaRef.current = 0;
       } else {
-        // Scene 6: Closing (frames 346..409)
+        // Scene 6: Closing (frames 346..369)
         const norm = Math.max(0, Math.min(1, (progress - 0.875) / (1.0 - 0.875)));
-        targetMainFrameRef.current = 346 + Math.round(norm * (409 - 346));
+        targetMainFrameRef.current = 346 + Math.round(norm * (369 - 346));
         targetBlendFrameRef.current = -1;
         targetBlendAlphaRef.current = 0;
       }
@@ -1402,12 +1401,14 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
       id="cinematic-journey"
       className="relative w-full h-screen h-[100dvh] bg-[#153D3D] select-none overflow-hidden"
     >
-      {/* Fallback First Frame for instantaneous load */}
+      {/* Fallback First Frame for instantaneous full-bleed load */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src="/hero-frames/frame_0001.webp"
         alt="Orion One Lakefront"
-        className="absolute inset-0 w-full h-full object-cover sm:object-contain bg-[#081a1a] pointer-events-none z-0"
+        fetchPriority="high"
+        decoding="async"
+        className="absolute inset-0 w-full h-full object-cover bg-[#0d2828] pointer-events-none z-0"
       />
 
       {/* Preloader: Understated Quiet Luxury Screen */}
@@ -1429,29 +1430,48 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
       <div
         ref={ch2Ref}
         id="architecture"
-        className={`absolute inset-0 flex flex-col justify-end sm:justify-center items-start sm:items-end px-6 sm:px-12 lg:px-24 pb-24 sm:pb-0 z-20 pointer-events-auto ${isPreloaderDone ? "opacity-100" : "opacity-0"}`}
+        className={`absolute inset-0 flex flex-col justify-end sm:justify-center items-start px-6 sm:px-12 lg:px-20 pb-24 sm:pb-0 sm:pt-16 z-20 pointer-events-auto ${isPreloaderDone ? "opacity-100" : "opacity-0"}`}
       >
-        {/* Directional Soft Vignette Scrim: Darkens bottom on mobile, right on desktop */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0d2828]/95 via-[#0d2828]/55 via-35% to-transparent sm:bg-gradient-to-l sm:from-[#0d2828]/90 sm:via-[#0d2828]/45 sm:to-transparent pointer-events-none -z-10" />
+        {/* Directional Soft Vignette Scrim: Darkens bottom on mobile, left on desktop over lake/sky */}
+        <div className="absolute inset-0 bg-gradient-to-t from-[#081a1a]/95 via-[#0d2828]/55 via-35% to-transparent sm:bg-gradient-to-r sm:from-[#081a1a]/82 sm:via-[#0d2828]/42 sm:via-45% sm:to-transparent pointer-events-none -z-10" />
 
-        <div className="relative max-w-2xl text-left sm:text-right pb-[env(safe-area-inset-bottom,0px)]">
-          <div className="flex items-center gap-4 sm:gap-5 sm:justify-end">
-            <h1 className="type-display font-luxia-display text-[34px] sm:text-5xl lg:text-6xl text-[#EDE5DA] leading-[1.05] tracking-[-0.01em]">
-              <span className="block">A New Horizon</span>
-              <span className="type-display-accent block font-luxia-display text-[#62AA9E] mt-0">
-                of Luxury.
-              </span>
-            </h1>
-            <div
-              ref={scene1LogoAnchorRef}
-              className="w-9 h-9 sm:w-11 sm:h-11 shrink-0 pointer-events-none flex items-center justify-center opacity-0"
-              aria-hidden="true"
-            />
-          </div>
+        <div className="relative max-w-xl text-left pb-[env(safe-area-inset-bottom,0px)]">
+          <div
+            ref={scene1LogoAnchorRef}
+            className="w-9 h-9 sm:w-11 sm:h-11 mb-3 sm:mb-4 pointer-events-none flex items-center justify-center opacity-0"
+            aria-hidden="true"
+          />
 
-          <p className="font-sans-body text-sm sm:text-base lg:text-lg font-light not-italic text-[#EDE5DA]/90 leading-relaxed max-w-xl mt-4 sm:mt-6 sm:ml-auto">
+          <h1 className="type-display font-luxia-display text-[34px] sm:text-5xl lg:text-6xl text-[#EDE5DA] leading-[1.03] tracking-[-0.01em] drop-shadow-[0_4px_20px_rgba(0,0,0,0.45)]">
+            <span className="block">A New Horizon</span>
+            <span className="type-display-accent block font-luxia-display text-[#62AA9E] mt-0">
+              of Luxury.
+            </span>
+          </h1>
+
+          <p className="font-sans-body text-sm sm:text-base lg:text-lg font-light not-italic text-[#EDE5DA]/90 leading-relaxed max-w-md drop-shadow-[0_2px_10px_rgba(0,0,0,0.5)] mt-4 sm:mt-6">
             Curved sky terraces set above the hills and water, built for natural light, open air, and sweeping lakeside views.
           </p>
+
+          <div className="hidden sm:flex flex-wrap items-center gap-3 sm:gap-4 mt-7">
+            <button
+              type="button"
+              onClick={() => {
+                if (onOpenInquiry) onOpenInquiry();
+              }}
+              className="inline-flex items-center gap-2 min-h-[44px] px-7 py-3 rounded-full bg-[#62AA9E] hover:bg-[#7ec1b6] text-[#0d2828] font-sans-body font-semibold text-xs tracking-[0.18em] uppercase transition-all duration-300 shadow-xl cursor-pointer"
+            >
+              <span>Book a Private Tour</span>
+              <ArrowRight className="w-4 h-4 shrink-0" />
+            </button>
+
+            <Link
+              href="/residence"
+              className="inline-flex items-center gap-2 min-h-[44px] px-7 py-3 rounded-full bg-[#0d2828]/75 hover:bg-[#0d2828] border border-[#EDE5DA]/25 hover:border-[#62AA9E] text-[#EDE5DA] backdrop-blur-md font-sans-body font-medium text-xs tracking-[0.18em] uppercase transition-all duration-300"
+            >
+              <span>Explore Residences</span>
+            </Link>
+          </div>
         </div>
       </div>
 
@@ -1461,28 +1481,38 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
       <div
         ref={ch3Ref}
         id="waterfront"
-        className="absolute inset-0 flex flex-col justify-end sm:justify-center items-start px-6 sm:px-12 lg:px-24 pb-24 sm:pb-0 z-20 opacity-0"
+        className="absolute inset-0 flex flex-col justify-end sm:justify-center items-start px-6 sm:px-12 lg:px-20 pb-24 sm:pb-0 sm:pt-16 z-20 opacity-0 pointer-events-none"
       >
-        {/* Directional Soft Vignette Scrim: Darkens bottom on mobile, left on desktop */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0d2828]/95 via-[#0d2828]/55 via-35% to-transparent sm:bg-gradient-to-r sm:from-[#0d2828]/90 sm:via-[#0d2828]/45 sm:to-transparent pointer-events-none -z-10" />
+        {/* Directional Soft Vignette Scrim: Darkens bottom on mobile, left on desktop over lake/sky */}
+        <div className="absolute inset-0 bg-gradient-to-t from-[#081a1a]/95 via-[#0d2828]/55 via-35% to-transparent sm:bg-gradient-to-r sm:from-[#081a1a]/82 sm:via-[#0d2828]/42 sm:via-45% sm:to-transparent pointer-events-none -z-10" />
 
         <div className="relative max-w-xl text-left pb-[env(safe-area-inset-bottom,0px)]">
           <div
             ref={scene2LogoAnchorRef}
-            className="w-9 h-9 sm:w-10 sm:h-10 mb-3 pointer-events-none flex items-center justify-center opacity-0"
+            className="w-9 h-9 sm:w-10 sm:h-10 mb-3 sm:mb-4 pointer-events-none flex items-center justify-center opacity-0"
             aria-hidden="true"
           />
 
-          <h2 className="type-section font-luxia-display text-[34px] sm:text-5xl lg:text-6xl text-[#EDE5DA] leading-[1.05] tracking-[-0.01em]">
+          <h2 className="type-section font-luxia-display text-[34px] sm:text-5xl lg:text-6xl text-[#EDE5DA] leading-[1.05] tracking-[-0.01em] drop-shadow-[0_4px_20px_rgba(0,0,0,0.45)]">
             <span className="block">Life,{" "}</span>
             <span className="type-display-accent block font-luxia-display text-[#62AA9E] mt-0">
               by the Water.
             </span>
           </h2>
 
-          <p className="text-xs sm:text-base font-sans-body text-[#EDE5DA]/90 font-light leading-relaxed max-w-md drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)] mt-4 sm:mt-6">
+          <p className="text-xs sm:text-base font-sans-body text-[#EDE5DA]/90 font-light leading-relaxed max-w-md drop-shadow-[0_2px_10px_rgba(0,0,0,0.5)] mt-4 sm:mt-6">
             Sunlit waterfront dining, dancing fountains, and a lively shoreline promenade designed around the lake.
           </p>
+
+          <div className="hidden sm:flex flex-wrap items-center gap-3 sm:gap-4 mt-7">
+            <Link
+              href="/lakeside"
+              className="inline-flex items-center gap-2 min-h-[44px] px-7 py-3 rounded-full bg-[#0d2828]/75 hover:bg-[#0d2828] border border-[#EDE5DA]/25 hover:border-[#62AA9E] text-[#EDE5DA] backdrop-blur-md font-sans-body font-medium text-xs tracking-[0.18em] uppercase transition-all duration-300"
+            >
+              <span>Explore Lakeside</span>
+              <ArrowRight className="w-4 h-4 shrink-0" />
+            </Link>
+          </div>
         </div>
       </div>
 
@@ -1725,6 +1755,8 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
             <img
               src="/column-1-frames/frame_0001.webp"
               alt="Commercial Arcade"
+              loading="lazy"
+              decoding="async"
               className="absolute inset-0 w-full h-full object-cover pointer-events-none z-0"
             />
             <canvas
@@ -1784,6 +1816,8 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
             <img
               src="/column-2-frames/frame_0001.webp"
               alt="Curated Residences"
+              loading="lazy"
+              decoding="async"
               className="absolute inset-0 w-full h-full object-cover pointer-events-none z-0"
             />
             <canvas
@@ -1839,6 +1873,8 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
             <img
               src="/column-3-frames/frame_0001.webp"
               alt="Signature Amenities"
+              loading="lazy"
+              decoding="async"
               className="absolute inset-0 w-full h-full object-cover pointer-events-none z-0"
             />
             <canvas

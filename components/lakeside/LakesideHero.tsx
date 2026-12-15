@@ -136,8 +136,8 @@ export default function LakesideHero({ onOpenInquiry }: LakesideHeroProps) {
 
         <video
           ref={videoRef}
-          key="/videos/scene_3.mp4"
-          src="/videos/scene_3.mp4"
+          key="/videos/lakeside-hero.mp4"
+          src="/videos/lakeside-hero.mp4"
           autoPlay
           muted
           loop
@@ -152,7 +152,7 @@ export default function LakesideHero({ onOpenInquiry }: LakesideHeroProps) {
             videoLoaded ? "opacity-100" : "opacity-0"
           }`}
         >
-          <source src="/videos/scene_3.mp4" type="video/mp4" />
+          <source src="/videos/lakeside-hero.mp4" type="video/mp4" />
         </video>
 
         {/* Architectural Vignette Gradients */}

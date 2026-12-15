@@ -1,20 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { preload } from "react-dom";
 import dynamic from "next/dynamic";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/all";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-
-const CinematicCanvas = dynamic(() => import("@/components/CinematicCanvas"), {
-  ssr: false,
-  loading: () => (
-    <div className="relative min-h-screen min-h-[100dvh] bg-[#153D3D] flex items-center justify-center">
-      <div className="w-8 h-8 rounded-full border-2 border-[#EDE5DA]/20 border-t-[#62AA9E] animate-spin" />
-    </div>
-  ),
-});
+import CinematicCanvas from "@/components/CinematicCanvas";
 
 const InquiryDrawer = dynamic(() => import("@/components/InquiryDrawer"), {
   ssr: false,
@@ -25,6 +18,7 @@ if (typeof window !== "undefined") {
 }
 
 export default function Home() {
+  preload("/hero-frames/frame_0001.webp", { as: "image", fetchPriority: "high" });
   const [isInquiryOpen, setIsInquiryOpen] = useState(false);
 
   useEffect(() => {

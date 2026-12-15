@@ -23,8 +23,8 @@ const OPPORTUNITIES: OpportunityItem[] = [
     title: "Signature Restaurants",
     description:
       "Destination dining concepts with a strong visual and experiential identity, connected to waterfront terraces.",
-    image: "/images/commercial/slide-dining.jpg",
-    alt: "Signature Restaurants Waterfront Dining Terrace",
+    image: "/images/commercial/hero-family-dining.jpg",
+    alt: "Signature Restaurants Waterfront Family Dining Terrace",
   },
   {
     id: "cafes",
@@ -172,6 +172,7 @@ export default function CommercialOpportunities() {
               alt={item.alt}
               fill
               priority={idx === 0}
+              quality={95}
               sizes="100vw"
               className="object-cover object-center"
             />

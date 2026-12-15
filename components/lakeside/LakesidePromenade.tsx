@@ -51,12 +51,12 @@ const PROMENADE_ITEMS: PromenadeItem[] = [
     alt: "The Fountain Plaza and Amphitheater Gathering Space",
   },
   {
-    id: "movement",
-    title: "Open-Air Movement & Yoga Decks",
+    id: "dining",
+    title: "Waterfront Cafés & Signature Restaurants",
     description:
-      "Secluded timber decks hovering over the water, reserved for morning yoga sessions, quiet meditation, and restorative movement while dawn mist settles over the lake.",
-    image: "/images/lakeside/Firefly recreate 8k realistic details.png",
-    alt: "Fresh-Air Movement Spaces by the Water",
+      "Artisanal cafés and signature restaurants opening onto the shoreline terrace, offering shaded al fresco seating, casual morning coffee, and golden-hour dining beside the fountains.",
+    image: "/new images orion/Caffe.jpg.jpeg",
+    alt: "Waterfront Cafés and Restaurants along the Lakeside Promenade",
   },
 ];
 

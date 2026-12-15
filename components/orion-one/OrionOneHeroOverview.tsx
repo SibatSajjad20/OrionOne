@@ -25,7 +25,7 @@ const DESTINATION_PILLARS: DestinationPillar[] = [
   {
     id: "residences",
     title: "Lakeside Residences",
-    image: "/images/orion-one/lakefront-view.jpg",
+    image: "/images/orion-one/lakeside-residences.png",
     alt: "Thoughtfully planned residences at Orion One",
   },
   {
@@ -426,17 +426,17 @@ export default function OrionOneHeroOverview({
             <div className="absolute top-0 bottom-0 left-0 w-[200%] h-full">
               <video
                 ref={leftVideoRef}
-                key="/videos/scene_5_balcony_backup.mp4"
-                src="/videos/scene_5_balcony_backup.mp4"
+                key="/videos/orion-one-hero.mp4"
+                src="/videos/orion-one-hero.mp4"
                 autoPlay
                 muted
                 loop
                 playsInline
                 preload="metadata"
-                poster="/images/orion-one/hero-balcony.jpg"
+                poster="/images/orion-one/hero-poster.jpg"
                 className="w-full h-full object-cover object-center filter brightness-[0.88]"
               >
-                <source src="/videos/scene_5_balcony_backup.mp4" type="video/mp4" />
+                <source src="/videos/orion-one-hero.mp4" type="video/mp4" />
               </video>
               <div className="absolute inset-0 bg-[#0a2222]/45" />
             </div>
@@ -450,17 +450,17 @@ export default function OrionOneHeroOverview({
             <div className="absolute top-0 bottom-0 -left-full w-[200%] h-full">
               <video
                 ref={rightVideoRef}
-                key="/videos/scene_5_balcony_backup.mp4"
-                src="/videos/scene_5_balcony_backup.mp4"
+                key="/videos/orion-one-hero.mp4"
+                src="/videos/orion-one-hero.mp4"
                 autoPlay
                 muted
                 loop
                 playsInline
                 preload="metadata"
-                poster="/images/orion-one/hero-balcony.jpg"
+                poster="/images/orion-one/hero-poster.jpg"
                 className="w-full h-full object-cover object-center filter brightness-[0.88]"
               >
-                <source src="/videos/scene_5_balcony_backup.mp4" type="video/mp4" />
+                <source src="/videos/orion-one-hero.mp4" type="video/mp4" />
               </video>
               <div className="absolute inset-0 bg-[#0a2222]/45" />
             </div>
