@@ -48,9 +48,12 @@ const CHAPTER_DEFS: ChapterDef[] = [
   { id: "scene7", name: "Closing", startIdx: 346, endIdx: 369, anchorIdx: 346 },         // closing-frames 1..24
 ];
 
-function getMainFrameUrl(idx: number): string {
+function getMainFrameUrl(idx: number, isCompact: boolean = false): string {
   if (idx <= 239) {
     const frameNum = String(idx + 1).padStart(4, "0");
+    if (isCompact && idx > 0) {
+      return `/hero-frames-mobile/frame_${frameNum}.webp`;
+    }
     return `/hero-frames/frame_${frameNum}.webp`;
   }
   if (idx <= 311) {
@@ -63,6 +66,38 @@ function getMainFrameUrl(idx: number): string {
   }
   const frameNum = String(idx - 346 + 1).padStart(4, "0");
   return `/closing-frames/frame_${frameNum}.webp`;
+}
+
+type FrameDrawable = HTMLImageElement | ImageBitmap;
+
+function detectCompactDevice(): boolean {
+  if (typeof window === "undefined") return false;
+  const nav = navigator as Navigator & {
+    deviceMemory?: number;
+    connection?: { saveData?: boolean };
+  };
+  return (
+    window.innerWidth < 768 ||
+    (typeof nav.deviceMemory === "number" && nav.deviceMemory <= 3) ||
+    Boolean(nav.connection?.saveData)
+  );
+}
+
+function isDrawableReady(src: FrameDrawable | null | undefined): src is FrameDrawable {
+  if (!src) return false;
+  if (typeof HTMLImageElement !== "undefined" && src instanceof HTMLImageElement) {
+    return src.complete && src.naturalWidth > 0;
+  }
+  const bmp = src as ImageBitmap;
+  return bmp.width > 0 && bmp.height > 0;
+}
+
+function getDrawableSize(src: FrameDrawable): { w: number; h: number } {
+  if (typeof HTMLImageElement !== "undefined" && src instanceof HTMLImageElement) {
+    return { w: src.naturalWidth || src.width, h: src.naturalHeight || src.height };
+  }
+  const bmp = src as ImageBitmap;
+  return { w: bmp.width, h: bmp.height };
 }
 
 // Bidirectional, chapter-clamped safe frame lookup
@@ -190,9 +225,9 @@ function getGlobalFramesCache(): OrionFramesCache | null {
     return moduleFramesCache;
   }
   if (typeof window !== "undefined") {
-    const win = window as unknown as { __orionFramesCacheV7?: OrionFramesCache };
-    if (win.__orionFramesCacheV7?.isLoaded && win.__orionFramesCacheV7.mainFrames.length === TOTAL_FRAMES) {
-      moduleFramesCache = win.__orionFramesCacheV7;
+    const win = window as unknown as { __orionFramesCacheV8?: OrionFramesCache };
+    if (win.__orionFramesCacheV8?.isLoaded && win.__orionFramesCacheV8.mainFrames.length === TOTAL_FRAMES) {
+      moduleFramesCache = win.__orionFramesCacheV8;
       return moduleFramesCache;
     }
   }
@@ -202,7 +237,7 @@ function getGlobalFramesCache(): OrionFramesCache | null {
 function setGlobalFramesCache(cache: OrionFramesCache): void {
   moduleFramesCache = cache;
   if (typeof window !== "undefined") {
-    (window as unknown as { __orionFramesCacheV7?: OrionFramesCache }).__orionFramesCacheV7 = cache;
+    (window as unknown as { __orionFramesCacheV8?: OrionFramesCache }).__orionFramesCacheV8 = cache;
   }
 }
 
@@ -321,6 +356,10 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
   const ctxRef = useRef<CanvasRenderingContext2D | null>(null);
   const ambientCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const lastFrameIndexRef = useRef<number>(-99);
+  const bitmapCacheRef = useRef<Map<number, ImageBitmap>>(new Map());
+  const bitmapPendingRef = useRef<Set<number>>(new Set());
+  const isCompactRef = useRef<boolean>(false);
+  const isMountedRef = useRef<boolean>(true);
 
   // Lock scroll, hide scrollbar, and prevent all scroll interactions until loading completes
   useEffect(() => {
@@ -477,11 +516,11 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isCinemaModalOpen, closeCinemaModal]);
 
-  // Dual-frame rendering engine (full-height contain on landscape for portrait frames, cover otherwise)
+  // Dual-frame rendering engine with GPU ImageBitmap & high-quality scaling
   const renderToCanvas = useCallback(
     (
-      imgA: HTMLImageElement | null,
-      imgB: HTMLImageElement | null = null,
+      imgA: FrameDrawable | null,
+      imgB: FrameDrawable | null = null,
       blendAlpha: number = 0
     ) => {
       const canvas = canvasRef.current;
@@ -508,31 +547,33 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
         ctx.fillRect(0, 0, canvas.width, canvas.height);
       };
 
-      const drawFrame = (img: HTMLImageElement, alpha: number) => {
-        if (!img.complete || img.naturalWidth === 0) return;
+      const drawFrame = (src: FrameDrawable, alpha: number) => {
+        if (!isDrawableReady(src)) return;
+        const { w: srcW, h: srcH } = getDrawableSize(src);
+        if (srcW === 0 || srcH === 0) return;
 
         if (alpha < 0.999) {
           ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
         }
 
-        // Full-bleed cover across all viewports for 16:9 HD & landscape sequences
-        const hRatio = canvas.width / img.width;
-        const vRatio = canvas.height / img.height;
+        // Full-bleed cover across all viewports for 16:9 2K & HD sequences
+        const hRatio = canvas.width / srcW;
+        const vRatio = canvas.height / srcH;
         const ratio = Math.max(hRatio, vRatio);
 
-        const centerShift_x = (canvas.width - img.width * ratio) / 2;
-        const centerShift_y = (canvas.height - img.height * ratio) / 2;
+        const centerShift_x = (canvas.width - srcW * ratio) / 2;
+        const centerShift_y = (canvas.height - srcH * ratio) / 2;
 
         ctx.drawImage(
-          img,
+          src,
           0,
           0,
-          img.width,
-          img.height,
+          srcW,
+          srcH,
           centerShift_x,
           centerShift_y,
-          img.width * ratio,
-          img.height * ratio
+          srcW * ratio,
+          srcH * ratio
         );
 
         if (alpha < 0.999) {
@@ -541,17 +582,64 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
       };
 
       ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = "medium";
+      ctx.imageSmoothingQuality = "high";
 
-      if (imgA && imgA.complete && imgA.naturalWidth > 0) {
+      if (isDrawableReady(imgA)) {
         drawFrame(imgA, 1.0);
       } else {
         drawBackdrop();
       }
 
       // Optical crossfade: smoothly blend secondary incoming frame directly into the exact same buffer
-      if (blendAlpha > 0.002 && imgB && imgB.complete && imgB.naturalWidth > 0) {
+      if (blendAlpha > 0.002 && isDrawableReady(imgB)) {
         drawFrame(imgB, blendAlpha);
+      }
+    },
+    []
+  );
+
+  // Sliding-window off-thread ImageBitmap pre-decoder to eliminate scroll decode stutter
+  const warmBitmapWindow = useCallback(
+    (centerIdx: number, frames: HTMLImageElement[], protectA: number, protectB: number) => {
+      if (typeof createImageBitmap !== "function" || centerIdx < 0) return;
+      const cache = bitmapCacheRef.current;
+      const pending = bitmapPendingRef.current;
+      const maxBitmaps = isCompactRef.current ? 12 : 24;
+
+      const offsets = [0, 1, -1, 2, -2, 3, -3, 4, 5, 6, -4, 7, 8];
+      for (const offset of offsets) {
+        const idx = centerIdx + offset;
+        if (idx < 0 || idx >= TOTAL_FRAMES) continue;
+        if (cache.has(idx) || pending.has(idx)) continue;
+        const img = frames[idx];
+        if (!img || !img.complete || img.naturalWidth === 0) continue;
+
+        pending.add(idx);
+        createImageBitmap(img)
+          .then((bmp) => {
+            pending.delete(idx);
+            if (!isMountedRef.current) {
+              bmp.close();
+              return;
+            }
+            cache.set(idx, bmp);
+            while (cache.size > maxBitmaps) {
+              let evicted = false;
+              for (const oldestKey of cache.keys()) {
+                if (oldestKey !== protectA && oldestKey !== protectB && oldestKey !== centerIdx) {
+                  const oldBmp = cache.get(oldestKey);
+                  cache.delete(oldestKey);
+                  if (oldBmp) oldBmp.close();
+                  evicted = true;
+                  break;
+                }
+              }
+              if (!evicted) break;
+            }
+          })
+          .catch(() => {
+            pending.delete(idx);
+          });
       }
     },
     []
@@ -577,38 +665,43 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
       const ctx = ctxHolder.current;
       if (!ctx) return;
 
-      const hRatio = canvas.width / img.width;
-      const vRatio = canvas.height / img.height;
+      const srcW = img.naturalWidth || img.width;
+      const srcH = img.naturalHeight || img.height;
+      const hRatio = canvas.width / srcW;
+      const vRatio = canvas.height / srcH;
       const ratio = Math.max(hRatio, vRatio);
 
-      const centerShift_x = (canvas.width - img.width * ratio) / 2;
-      const centerShift_y = (canvas.height - img.height * ratio) / 2;
+      const centerShift_x = (canvas.width - srcW * ratio) / 2;
+      const centerShift_y = (canvas.height - srcH * ratio) / 2;
 
       ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = "medium";
+      ctx.imageSmoothingQuality = "high";
       ctx.drawImage(
         img,
         0,
         0,
-        img.width,
-        img.height,
+        srcW,
+        srcH,
         centerShift_x,
         centerShift_y,
-        img.width * ratio,
-        img.height * ratio
+        srcW * ratio,
+        srcH * ratio
       );
     },
     []
   );
 
-  // High-DPI Canvas Resizing with native frame resolution caps
+  // High-DPI Canvas Resizing tuned for 2K desktop & sharp mobile viewports
   const updateCanvasSize = useCallback(() => {
     const canvas = canvasRef.current;
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const isMobile = window.innerWidth < 768;
+    const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2);
     if (canvas) {
       const rawW = window.innerWidth * dpr;
       const rawH = window.innerHeight * dpr;
-      const capScale = Math.min(1, 1920 / Math.max(rawW, 1), 1080 / Math.max(rawH, 1));
+      const maxW = isMobile ? 1280 : 2560;
+      const maxH = 1440;
+      const capScale = Math.min(1, maxW / Math.max(rawW, 1), maxH / Math.max(rawH, 1));
       canvas.width = Math.max(1, Math.round(rawW * capScale));
       canvas.height = Math.max(1, Math.round(rawH * capScale));
       lastFrameIndexRef.current = -99; // Invalidate frame cache to force fresh redraw
@@ -622,10 +715,9 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
       }
     }
 
-    const isMobile = window.innerWidth < 768;
     const colWidth = isMobile ? window.innerWidth : window.innerWidth / 3;
     const colHeight = window.innerHeight;
-    const colDpr = Math.min(window.devicePixelRatio || 1, 1.25);
+    const colDpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2);
     const colCanvases = [
       { canvas: col1CanvasRef.current, ctx: col1CtxRef, lastRef: col1LastFrameRef, framesRef: col1FramesRef },
       { canvas: col2CanvasRef.current, ctx: col2CtxRef, lastRef: col2LastFrameRef, framesRef: col2FramesRef },
@@ -636,8 +728,8 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
       const rect = c.getBoundingClientRect();
       const w = rect.width > 0 ? rect.width : colWidth;
       const h = rect.height > 0 ? rect.height : colHeight;
-      c.width = Math.min(Math.round(w * colDpr), 1280);
-      c.height = Math.min(Math.round(h * colDpr), 720);
+      c.width = Math.min(Math.round(w * colDpr), 1600);
+      c.height = Math.min(Math.round(h * colDpr), 1440);
       lastRef.current = -1;
       if (colFRef.current[0]) {
         renderFrameToColumnCanvas(c, ctx, colFRef.current[0]);
@@ -659,6 +751,11 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
   // ---------------------------------------------------------------------------
   useEffect(() => {
     let isCancelled = false;
+    isMountedRef.current = true;
+    const isCompact = detectCompactDevice();
+    isCompactRef.current = isCompact;
+    const bitmapCache = bitmapCacheRef.current;
+    const bitmapPending = bitmapPendingRef.current;
 
     const loadImage = (src: string): Promise<HTMLImageElement> => {
       return new Promise((resolve) => {
@@ -796,7 +893,7 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
             const idx = i;
             missingTasks.push(async () => {
               if (isCancelled) return;
-              const img = await loadImage(getMainFrameUrl(idx));
+              const img = await loadImage(getMainFrameUrl(idx, isCompact));
               if (!isCancelled) {
                 cached.mainFrames[idx] = img;
               }
@@ -835,9 +932,8 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
     const phase1MainIndices: number[] = [];
     const infillScene12Indices: number[] = [];
 
-    const phase0Set = new Set<number>([239, 240, 312, 346]);
-    for (let i = 0; i <= 12; i += 2) phase0Set.add(i);
-    for (let i = 24; i <= 228; i += 12) phase0Set.add(i);
+    const phase0Set = new Set<number>([0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 239, 240, 312, 346]);
+    for (let i = 24; i <= 216; i += 24) phase0Set.add(i);
 
     for (let i = 0; i < TOTAL_FRAMES; i++) {
       if (phase0Set.has(i)) {
@@ -855,7 +951,7 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
 
       // Active Phase 0 tasks — loads critical opening & anchor frames off-thread
       const mainTasks = phase0Indices.map((idx) => async () => {
-        const img = await loadImage(getMainFrameUrl(idx));
+        const img = await loadImage(getMainFrameUrl(idx, isCompact));
         if (isCancelled) return;
         loadedFrames[idx] = img;
         loadedCount++;
@@ -891,6 +987,7 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
 
       if (loadedFrames[0]) {
         renderToCanvas(loadedFrames[0]);
+        warmBitmapWindow(0, loadedFrames, 0, -1);
       }
 
       // Smooth preloader dissolve with guaranteed completion even in background tabs
@@ -955,7 +1052,7 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
 
       const phase1Tasks = phase1MainIndices.map((idx) => async () => {
         if (isCancelled) return;
-        const img = await loadImage(getMainFrameUrl(idx));
+        const img = await loadImage(getMainFrameUrl(idx, isCompact));
         if (!isCancelled) {
           loadedFrames[idx] = img;
         }
@@ -975,7 +1072,7 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
       // Phase 2: Stream remaining odd 24fps frames for Scene 1 & Scene 2, then column frames
       const infillMainTasks = infillScene12Indices.map((idx) => async () => {
         if (isCancelled) return;
-        const img = await loadImage(getMainFrameUrl(idx));
+        const img = await loadImage(getMainFrameUrl(idx, isCompact));
         if (!isCancelled) {
           loadedFrames[idx] = img;
         }
@@ -995,8 +1092,12 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
 
     return () => {
       isCancelled = true;
+      isMountedRef.current = false;
+      bitmapPending.clear();
+      bitmapCache.forEach((bmp) => bmp.close());
+      bitmapCache.clear();
     };
-  }, [renderToCanvas, renderFrameToColumnCanvas]);
+  }, [renderToCanvas, renderFrameToColumnCanvas, warmBitmapWindow]);
 
   // Handle Resize
   useEffect(() => {
@@ -1096,9 +1197,23 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
         lastBlendFrameRef.current = targetBlend;
         lastBlendAlphaRef.current = targetBlendAlpha;
 
-        const imgA = targetMain >= 0 ? getSafeFrame(frames, targetMain) : null;
-        const imgB = targetBlend >= 0 ? getSafeFrame(frames, targetBlend) : null;
+        const cache = bitmapCacheRef.current;
+        const getFastDrawable = (idx: number): FrameDrawable | null => {
+          if (idx < 0) return null;
+          const bmp = cache.get(idx);
+          if (bmp && bmp.width > 0) {
+            // Refresh LRU order
+            cache.delete(idx);
+            cache.set(idx, bmp);
+            return bmp;
+          }
+          return getSafeFrame(frames, idx);
+        };
+
+        const imgA = getFastDrawable(targetMain);
+        const imgB = getFastDrawable(targetBlend);
         renderToCanvas(imgA, imgB, targetBlendAlpha);
+        warmBitmapWindow(targetMain >= 0 ? targetMain : targetBlend, frames, targetMain, targetBlend);
       }
 
       // Only draw column canvases when Section 6 is in the visible viewport
@@ -1131,7 +1246,7 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
     return () => {
       gsap.ticker.remove(renderTick);
     };
-  }, [renderToCanvas, renderFrameToColumnCanvas]);
+  }, [renderToCanvas, renderFrameToColumnCanvas, warmBitmapWindow]);
 
   // ---------------------------------------------------------------------------
   // GSAP SCROLL LOGIC SYNCHRONIZED WITH LENIS
