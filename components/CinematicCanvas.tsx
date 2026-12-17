@@ -100,47 +100,93 @@ function getDrawableSize(src: FrameDrawable): { w: number; h: number } {
   return { w: bmp.width, h: bmp.height };
 }
 
-// Bidirectional, chapter-clamped safe frame lookup
-function getSafeFrame(frames: HTMLImageElement[], targetIdx: number): HTMLImageElement | null {
-  if (frames[targetIdx]) return frames[targetIdx];
+// Bidirectional, chapter-clamped safe drawable lookup across sliding window + anchors
+function getSafeDrawable(
+  cache: Map<number, FrameDrawable>,
+  anchors: Map<number, FrameDrawable>,
+  targetIdx: number
+): FrameDrawable | null {
+  const direct = cache.get(targetIdx);
+  if (isDrawableReady(direct)) return direct;
+  const anchorDirect = anchors.get(targetIdx);
+  if (isDrawableReady(anchorDirect)) return anchorDirect;
 
   const chapter = CHAPTER_DEFS.find((c) => targetIdx >= c.startIdx && targetIdx <= c.endIdx);
   if (!chapter) {
-    return frames[312] || frames[346] || frames[240] || frames[0] || null;
+    return anchors.get(312) || anchors.get(346) || anchors.get(240) || anchors.get(0) || null;
   }
 
-  // Nearest frame search bounded strictly within chapter
-  let bestFrame: HTMLImageElement | null = null;
+  let bestFrame: FrameDrawable | null = null;
   let minDiff = Infinity;
   for (let i = chapter.startIdx; i <= chapter.endIdx; i++) {
-    if (frames[i]) {
+    const candidate = cache.get(i) || anchors.get(i);
+    if (isDrawableReady(candidate)) {
       const diff = Math.abs(i - targetIdx);
       if (diff < minDiff) {
         minDiff = diff;
-        bestFrame = frames[i];
+        bestFrame = candidate;
       }
     }
   }
 
   if (bestFrame) return bestFrame;
-  return frames[chapter.anchorIdx] || frames[0] || null;
+  return anchors.get(chapter.anchorIdx) || anchors.get(0) || null;
 }
 
-function getSafeColFrame(
-  colFrames: HTMLImageElement[],
+function getSafeColDrawable(
+  cache: Map<number, FrameDrawable>,
+  poster: FrameDrawable | null,
   targetIdx: number,
   frameCount: number = COLUMN_FRAMES_COUNT
-): HTMLImageElement | null {
-  if (colFrames[targetIdx]) return colFrames[targetIdx];
+): FrameDrawable | null {
+  const direct = cache.get(targetIdx);
+  if (isDrawableReady(direct)) return direct;
+  if (targetIdx === 0 && isDrawableReady(poster)) return poster;
 
   for (let offset = 1; offset < frameCount; offset++) {
     const left = targetIdx - offset;
-    if (left >= 0 && colFrames[left]) return colFrames[left];
+    if (left >= 0) {
+      const f = cache.get(left);
+      if (isDrawableReady(f)) return f;
+    }
     const right = targetIdx + offset;
-    if (right < frameCount && colFrames[right]) return colFrames[right];
+    if (right < frameCount) {
+      const f = cache.get(right);
+      if (isDrawableReady(f)) return f;
+    }
   }
 
-  return colFrames[0] || null;
+  return isDrawableReady(poster) ? poster : null;
+}
+
+function closeDrawable(d: FrameDrawable | null | undefined): void {
+  if (!d) return;
+  if (typeof ImageBitmap !== "undefined" && d instanceof ImageBitmap) {
+    try {
+      d.close();
+    } catch {
+      // already closed
+    }
+  }
+}
+
+async function fetchDecodeDrawable(src: string): Promise<FrameDrawable | null> {
+  if (typeof createImageBitmap === "function" && typeof fetch === "function") {
+    try {
+      const res = await fetch(src, { cache: "force-cache" });
+      if (!res.ok) return null;
+      const blob = await res.blob();
+      return await createImageBitmap(blob);
+    } catch {
+      return null;
+    }
+  }
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
 }
 
 const BRAND_PILLARS = [
@@ -211,23 +257,21 @@ const INVESTMENT_COLUMNS: InvestmentColumnConfig[] = [
 // frame 0 and Section 1 instantly without any loading screen or scroll lock.
 // ---------------------------------------------------------------------------
 interface OrionFramesCache {
-  mainFrames: HTMLImageElement[];
-  col1Frames: HTMLImageElement[];
-  col2Frames: HTMLImageElement[];
-  col3Frames: HTMLImageElement[];
+  anchorBitmaps: Map<number, FrameDrawable>;
+  colAnchors: (FrameDrawable | null)[];
   isLoaded: boolean;
 }
 
 let moduleFramesCache: OrionFramesCache | null = null;
 
 function getGlobalFramesCache(): OrionFramesCache | null {
-  if (moduleFramesCache?.isLoaded && moduleFramesCache.mainFrames.length === TOTAL_FRAMES) {
+  if (moduleFramesCache?.isLoaded && moduleFramesCache.anchorBitmaps.size > 0) {
     return moduleFramesCache;
   }
   if (typeof window !== "undefined") {
-    const win = window as unknown as { __orionFramesCacheV8?: OrionFramesCache };
-    if (win.__orionFramesCacheV8?.isLoaded && win.__orionFramesCacheV8.mainFrames.length === TOTAL_FRAMES) {
-      moduleFramesCache = win.__orionFramesCacheV8;
+    const win = window as unknown as { __orionFramesCacheV9?: OrionFramesCache };
+    if (win.__orionFramesCacheV9?.isLoaded && win.__orionFramesCacheV9.anchorBitmaps.size > 0) {
+      moduleFramesCache = win.__orionFramesCacheV9;
       return moduleFramesCache;
     }
   }
@@ -237,7 +281,7 @@ function getGlobalFramesCache(): OrionFramesCache | null {
 function setGlobalFramesCache(cache: OrionFramesCache): void {
   moduleFramesCache = cache;
   if (typeof window !== "undefined") {
-    (window as unknown as { __orionFramesCacheV8?: OrionFramesCache }).__orionFramesCacheV8 = cache;
+    (window as unknown as { __orionFramesCacheV9?: OrionFramesCache }).__orionFramesCacheV9 = cache;
   }
 }
 
@@ -329,10 +373,12 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
 
   // Frame Cache Refs & Initial Cache Check
   const initialCache = getGlobalFramesCache();
-  const framesRef = useRef<HTMLImageElement[]>(initialCache?.mainFrames || []);
-  const col1FramesRef = useRef<HTMLImageElement[]>(initialCache?.col1Frames || []);
-  const col2FramesRef = useRef<HTMLImageElement[]>(initialCache?.col2Frames || []);
-  const col3FramesRef = useRef<HTMLImageElement[]>(initialCache?.col3Frames || []);
+  const anchorBitmapsRef = useRef<Map<number, FrameDrawable>>(
+    initialCache?.anchorBitmaps || new Map()
+  );
+  const colAnchorsRef = useRef<(FrameDrawable | null)[]>(
+    initialCache?.colAnchors || [null, null, null]
+  );
 
   // Render Target State Refs for Decoupled RAF Engine (with Dual-Frame Hardware Crossfade)
   const targetMainFrameRef = useRef<number>(0);
@@ -356,8 +402,12 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
   const ctxRef = useRef<CanvasRenderingContext2D | null>(null);
   const ambientCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const lastFrameIndexRef = useRef<number>(-99);
-  const bitmapCacheRef = useRef<Map<number, ImageBitmap>>(new Map());
+  const bitmapCacheRef = useRef<Map<number, FrameDrawable>>(new Map());
   const bitmapPendingRef = useRef<Set<number>>(new Set());
+  const col1CacheRef = useRef<Map<number, FrameDrawable>>(new Map());
+  const col2CacheRef = useRef<Map<number, FrameDrawable>>(new Map());
+  const col3CacheRef = useRef<Map<number, FrameDrawable>>(new Map());
+  const colPendingRef = useRef<Set<string>>(new Set());
   const isCompactRef = useRef<boolean>(false);
   const isMountedRef = useRef<boolean>(true);
 
@@ -582,7 +632,7 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
       };
 
       ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = "high";
+      ctx.imageSmoothingQuality = "medium";
 
       if (isDrawableReady(imgA)) {
         drawFrame(imgA, 1.0);
@@ -598,28 +648,30 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
     []
   );
 
-  // Sliding-window off-thread ImageBitmap pre-decoder to eliminate scroll decode stutter
+  // Sliding-window off-thread ImageBitmap pre-decoder with bounded LRU memory
   const warmBitmapWindow = useCallback(
-    (centerIdx: number, frames: HTMLImageElement[], protectA: number, protectB: number) => {
-      if (typeof createImageBitmap !== "function" || centerIdx < 0) return;
+    (centerIdx: number, protectA: number, protectB: number) => {
+      if (centerIdx < 0) return;
       const cache = bitmapCacheRef.current;
       const pending = bitmapPendingRef.current;
-      const maxBitmaps = isCompactRef.current ? 12 : 24;
+      const anchors = anchorBitmapsRef.current;
+      const maxBitmaps = isCompactRef.current ? 16 : 28;
+      const maxConcurrent = 6;
 
-      const offsets = [0, 1, -1, 2, -2, 3, -3, 4, 5, 6, -4, 7, 8];
+      const offsets = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, 6, -5, 7, 8, -6, 9, 10, 11, 12];
       for (const offset of offsets) {
+        if (pending.size >= maxConcurrent) break;
         const idx = centerIdx + offset;
         if (idx < 0 || idx >= TOTAL_FRAMES) continue;
-        if (cache.has(idx) || pending.has(idx)) continue;
-        const img = frames[idx];
-        if (!img || !img.complete || img.naturalWidth === 0) continue;
+        if (cache.has(idx) || anchors.has(idx) || pending.has(idx)) continue;
 
         pending.add(idx);
-        createImageBitmap(img)
+        fetchDecodeDrawable(getMainFrameUrl(idx, isCompactRef.current))
           .then((bmp) => {
             pending.delete(idx);
+            if (!bmp) return;
             if (!isMountedRef.current) {
-              bmp.close();
+              closeDrawable(bmp);
               return;
             }
             cache.set(idx, bmp);
@@ -629,16 +681,75 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
                 if (oldestKey !== protectA && oldestKey !== protectB && oldestKey !== centerIdx) {
                   const oldBmp = cache.get(oldestKey);
                   cache.delete(oldestKey);
-                  if (oldBmp) oldBmp.close();
+                  closeDrawable(oldBmp);
                   evicted = true;
                   break;
                 }
               }
               if (!evicted) break;
             }
+            if (targetMainFrameRef.current === idx) {
+              lastFrameIndexRef.current = -99;
+            }
+            if (targetBlendFrameRef.current === idx) {
+              lastBlendFrameRef.current = -1;
+            }
           })
           .catch(() => {
             pending.delete(idx);
+          });
+      }
+    },
+    []
+  );
+
+  const warmColumnBitmapWindow = useCallback(
+    (colNum: 1 | 2 | 3, centerIdx: number, frameCount: number) => {
+      if (centerIdx < 0) return;
+      const cache =
+        colNum === 1 ? col1CacheRef.current : colNum === 2 ? col2CacheRef.current : col3CacheRef.current;
+      const pending = colPendingRef.current;
+      const folder =
+        colNum === 1 ? "column-1-frames" : colNum === 2 ? "column-2-frames" : "column-3-frames";
+      const maxColBitmaps = 10;
+
+      const offsets = [0, 1, -1, 2, -2, 3, 4];
+      for (const offset of offsets) {
+        const idx = centerIdx + offset;
+        if (idx < 0 || idx >= frameCount) continue;
+        const key = `${colNum}:${idx}`;
+        if (cache.has(idx) || pending.has(key)) continue;
+
+        pending.add(key);
+        const frameNum = String(idx + 1).padStart(4, "0");
+        fetchDecodeDrawable(`/${folder}/frame_${frameNum}.webp`)
+          .then((bmp) => {
+            pending.delete(key);
+            if (!bmp) return;
+            if (!isMountedRef.current) {
+              closeDrawable(bmp);
+              return;
+            }
+            cache.set(idx, bmp);
+            while (cache.size > maxColBitmaps) {
+              let evicted = false;
+              for (const oldestKey of cache.keys()) {
+                if (oldestKey !== centerIdx) {
+                  const oldBmp = cache.get(oldestKey);
+                  cache.delete(oldestKey);
+                  closeDrawable(oldBmp);
+                  evicted = true;
+                  break;
+                }
+              }
+              if (!evicted) break;
+            }
+            if (colNum === 1 && targetCol1FrameRef.current === idx) col1LastFrameRef.current = -1;
+            if (colNum === 2 && targetCol2FrameRef.current === idx) col2LastFrameRef.current = -1;
+            if (colNum === 3 && targetCol3FrameRef.current === idx) col3LastFrameRef.current = -1;
+          })
+          .catch(() => {
+            pending.delete(key);
           });
       }
     },
@@ -650,9 +761,9 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
     (
       canvas: HTMLCanvasElement | null,
       ctxHolder: { current: CanvasRenderingContext2D | null },
-      img: HTMLImageElement | null
+      img: FrameDrawable | null
     ) => {
-      if (!canvas || !img || !img.complete || img.naturalWidth === 0) return;
+      if (!canvas || !isDrawableReady(img)) return;
       if (canvas.width === 0 || canvas.height === 0) {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         const rect = canvas.getBoundingClientRect();
@@ -665,8 +776,8 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
       const ctx = ctxHolder.current;
       if (!ctx) return;
 
-      const srcW = img.naturalWidth || img.width;
-      const srcH = img.naturalHeight || img.height;
+      const { w: srcW, h: srcH } = getDrawableSize(img);
+      if (srcW === 0 || srcH === 0) return;
       const hRatio = canvas.width / srcW;
       const vRatio = canvas.height / srcH;
       const ratio = Math.max(hRatio, vRatio);
@@ -675,7 +786,7 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
       const centerShift_y = (canvas.height - srcH * ratio) / 2;
 
       ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = "high";
+      ctx.imageSmoothingQuality = "medium";
       ctx.drawImage(
         img,
         0,
@@ -708,9 +819,15 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
       lastBlendFrameRef.current = -1;
       lastBlendAlphaRef.current = 0;
 
-      if (framesRef.current.length > 0) {
-        const curImg = targetMainFrameRef.current >= 0 ? getSafeFrame(framesRef.current, targetMainFrameRef.current) : null;
-        const blendImg = targetBlendFrameRef.current >= 0 ? getSafeFrame(framesRef.current, targetBlendFrameRef.current) : null;
+      if (anchorBitmapsRef.current.size > 0 || bitmapCacheRef.current.size > 0) {
+        const curImg =
+          targetMainFrameRef.current >= 0
+            ? getSafeDrawable(bitmapCacheRef.current, anchorBitmapsRef.current, targetMainFrameRef.current)
+            : null;
+        const blendImg =
+          targetBlendFrameRef.current >= 0
+            ? getSafeDrawable(bitmapCacheRef.current, anchorBitmapsRef.current, targetBlendFrameRef.current)
+            : null;
         renderToCanvas(curImg, blendImg, targetBlendAlphaRef.current);
       }
     }
@@ -719,11 +836,35 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
     const colHeight = window.innerHeight;
     const colDpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2);
     const colCanvases = [
-      { canvas: col1CanvasRef.current, ctx: col1CtxRef, lastRef: col1LastFrameRef, framesRef: col1FramesRef },
-      { canvas: col2CanvasRef.current, ctx: col2CtxRef, lastRef: col2LastFrameRef, framesRef: col2FramesRef },
-      { canvas: col3CanvasRef.current, ctx: col3CtxRef, lastRef: col3LastFrameRef, framesRef: col3FramesRef },
+      {
+        canvas: col1CanvasRef.current,
+        ctx: col1CtxRef,
+        lastRef: col1LastFrameRef,
+        cacheRef: col1CacheRef,
+        poster: colAnchorsRef.current[0],
+        targetRef: targetCol1FrameRef,
+        count: COLUMN_FRAMES_COUNT,
+      },
+      {
+        canvas: col2CanvasRef.current,
+        ctx: col2CtxRef,
+        lastRef: col2LastFrameRef,
+        cacheRef: col2CacheRef,
+        poster: colAnchorsRef.current[1],
+        targetRef: targetCol2FrameRef,
+        count: COLUMN_FRAMES_COUNT,
+      },
+      {
+        canvas: col3CanvasRef.current,
+        ctx: col3CtxRef,
+        lastRef: col3LastFrameRef,
+        cacheRef: col3CacheRef,
+        poster: colAnchorsRef.current[2],
+        targetRef: targetCol3FrameRef,
+        count: COL3_FRAMES_COUNT,
+      },
     ];
-    colCanvases.forEach(({ canvas: c, ctx, lastRef, framesRef: colFRef }) => {
+    colCanvases.forEach(({ canvas: c, ctx, lastRef, cacheRef, poster, targetRef, count }) => {
       if (!c) return;
       const rect = c.getBoundingClientRect();
       const w = rect.width > 0 ? rect.width : colWidth;
@@ -731,23 +872,22 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
       c.width = Math.min(Math.round(w * colDpr), 1600);
       c.height = Math.min(Math.round(h * colDpr), 1440);
       lastRef.current = -1;
-      if (colFRef.current[0]) {
-        renderFrameToColumnCanvas(c, ctx, colFRef.current[0]);
+      const curColImg = getSafeColDrawable(cacheRef.current, poster, targetRef.current, count);
+      if (curColImg) {
+        renderFrameToColumnCanvas(c, ctx, curColImg);
       }
     });
   }, [renderToCanvas, renderFrameToColumnCanvas]);
 
   // ---------------------------------------------------------------------------
-  // ---------------------------------------------------------------------------
-  // ULTRA-FAST PARALLEL CONCURRENCY PRELOADER ENGINE (WebP Optimized)
-  // 1. Loads all 340 active sequence frames via a 16-worker parallel pool.
-  // 2. Pre-decodes each frame asynchronously (img.decode()) to eliminate
-  //    first-scroll GPU decompression stutter.
-  // 3. Holds preloader until 100% of active frames are in memory, guaranteeing
-  //    that the VERY FIRST SCROLL is 100% butter-smooth 60 FPS from top to CTA.
-  // 4. Immediately streams column frames in the background via the worker pool.
-  // 5. Caches all frames in global memory so returning to the home page from
-  //    other routes skips preloading entirely and displays immediately.
+  // BOUNDED STREAMING FRAME ENGINE (WebP + Off-Thread ImageBitmap LRU)
+  // 1. Phase 0 decodes only critical opening frames (0..10) + 14 chapter/hero anchors
+  //    into a small persistent anchor map (~15 frames) for instant unlock & scrubbing.
+  // 2. Active scroll frames are decoded off-thread into a bounded LRU ImageBitmap
+  //    sliding window (max 28 desktop / 16 mobile), closing evicted bitmaps
+  //    immediately to prevent browser OOM / tab crashes.
+  // 3. Remaining frames are gently warmed into the browser HTTP cache without
+  //    retaining decoded RGBA bitmaps in JS/GPU memory.
   // ---------------------------------------------------------------------------
   useEffect(() => {
     let isCancelled = false;
@@ -756,28 +896,14 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
     isCompactRef.current = isCompact;
     const bitmapCache = bitmapCacheRef.current;
     const bitmapPending = bitmapPendingRef.current;
-
-    const loadImage = (src: string): Promise<HTMLImageElement> => {
-      return new Promise((resolve) => {
-        const img = new Image();
-        img.src = src;
-        img.onload = () => {
-          if ("decode" in img) {
-            img
-              .decode()
-              .catch(() => {})
-              .finally(() => resolve(img));
-          } else {
-            resolve(img);
-          }
-        };
-        img.onerror = () => resolve(img);
-      });
-    };
+    const col1Cache = col1CacheRef.current;
+    const col2Cache = col2CacheRef.current;
+    const col3Cache = col3CacheRef.current;
+    const colPending = colPendingRef.current;
 
     const runWorkerPool = async (
       tasks: (() => Promise<void>)[],
-      concurrency = 16
+      concurrency = 6
     ) => {
       let taskIdx = 0;
       const workers = new Array(concurrency).fill(null).map(async () => {
@@ -794,91 +920,40 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
       await Promise.all(workers);
     };
 
-    // Column Frames: Fast parallel loading (milestone keyframes first, then remaining infill)
-    const loadColumnFramesBackground = async (
-      c1: HTMLImageElement[],
-      c2: HTMLImageElement[],
-      c3: HTMLImageElement[]
-    ) => {
-      // Phase 1: Milestone keyframes (every 4th frame) across all columns for immediate scrub coverage
-      const milestoneTasks: (() => Promise<void>)[] = [];
-      for (let i = 4; i < COLUMN_FRAMES_COUNT; i += 4) {
-        const idx = i;
-        milestoneTasks.push(async () => {
-          if (isCancelled) return;
-          const frameNum = String(idx + 1).padStart(4, "0");
-          const batch: Promise<void>[] = [
-            loadImage(`/column-1-frames/frame_${frameNum}.webp`).then((img) => { if (!isCancelled) c1[idx] = img; }),
-            loadImage(`/column-2-frames/frame_${frameNum}.webp`).then((img) => { if (!isCancelled) c2[idx] = img; }),
-          ];
-          if (idx < COL3_FRAMES_COUNT) {
-            batch.push(
-              loadImage(`/column-3-frames/frame_${frameNum}.webp`).then((img) => { if (!isCancelled) c3[idx] = img; })
-            );
+    const warmHttpCacheOnly = (urls: string[], concurrency = 4) => {
+      if (typeof fetch !== "function") return;
+      const tasks = urls.map((url) => async () => {
+        if (isCancelled) return;
+        try {
+          const res = await fetch(url);
+          if (res.ok) {
+            await res.arrayBuffer();
           }
-          await Promise.all(batch);
-        });
-      }
-      await runWorkerPool(milestoneTasks, 12);
-      if (isCancelled) return;
-      col1FramesRef.current = c1;
-      col2FramesRef.current = c2;
-      col3FramesRef.current = c3;
-
-      // Phase 2: Infill all remaining column frames
-      const infillTasks: (() => Promise<void>)[] = [];
-      for (let i = 1; i < COLUMN_FRAMES_COUNT; i++) {
-        if (i % 4 === 0) continue;
-        const idx = i;
-        infillTasks.push(async () => {
-          if (isCancelled) return;
-          const frameNum = String(idx + 1).padStart(4, "0");
-          const batch: Promise<void>[] = [
-            loadImage(`/column-1-frames/frame_${frameNum}.webp`).then((img) => { if (!isCancelled) c1[idx] = img; }),
-            loadImage(`/column-2-frames/frame_${frameNum}.webp`).then((img) => { if (!isCancelled) c2[idx] = img; }),
-          ];
-          if (idx < COL3_FRAMES_COUNT) {
-            batch.push(
-              loadImage(`/column-3-frames/frame_${frameNum}.webp`).then((img) => { if (!isCancelled) c3[idx] = img; })
-            );
-          }
-          await Promise.all(batch);
-        });
-      }
-      await runWorkerPool(infillTasks, 12);
-      if (!isCancelled) {
-        col1FramesRef.current = c1;
-        col2FramesRef.current = c2;
-        col3FramesRef.current = c3;
-        const currentCache = getGlobalFramesCache();
-        if (currentCache) {
-          currentCache.col1Frames = c1;
-          currentCache.col2Frames = c2;
-          currentCache.col3Frames = c3;
-          setGlobalFramesCache(currentCache);
+        } catch {
+          // ignore background warm errors
         }
-      }
+      });
+      runWorkerPool(tasks, concurrency);
     };
 
-    // If frames were already cached from a prior visit, restore immediately with zero delay
+    // If anchor frames were already cached from a prior visit, restore immediately
     const cached = getGlobalFramesCache();
-    if (cached?.isLoaded && cached.mainFrames.length > 0) {
-      framesRef.current = cached.mainFrames;
-      col1FramesRef.current = cached.col1Frames;
-      col2FramesRef.current = cached.col2Frames;
-      col3FramesRef.current = cached.col3Frames;
+    if (cached?.isLoaded && cached.anchorBitmaps.size > 0) {
+      anchorBitmapsRef.current = cached.anchorBitmaps;
+      colAnchorsRef.current = cached.colAnchors;
 
-      if (cached.mainFrames[0]) {
-        renderToCanvas(cached.mainFrames[0]);
+      const frame0 = cached.anchorBitmaps.get(0) || null;
+      if (frame0) {
+        renderToCanvas(frame0);
       }
-      if (col1CanvasRef.current && cached.col1Frames[0]) {
-        renderFrameToColumnCanvas(col1CanvasRef.current, col1CtxRef, cached.col1Frames[0]);
+      if (col1CanvasRef.current && cached.colAnchors[0]) {
+        renderFrameToColumnCanvas(col1CanvasRef.current, col1CtxRef, cached.colAnchors[0]);
       }
-      if (col2CanvasRef.current && cached.col2Frames[0]) {
-        renderFrameToColumnCanvas(col2CanvasRef.current, col2CtxRef, cached.col2Frames[0]);
+      if (col2CanvasRef.current && cached.colAnchors[1]) {
+        renderFrameToColumnCanvas(col2CanvasRef.current, col2CtxRef, cached.colAnchors[1]);
       }
-      if (col3CanvasRef.current && cached.col3Frames[0]) {
-        renderFrameToColumnCanvas(col3CanvasRef.current, col3CtxRef, cached.col3Frames[0]);
+      if (col3CanvasRef.current && cached.colAnchors[2]) {
+        renderFrameToColumnCanvas(col3CanvasRef.current, col3CtxRef, cached.colAnchors[2]);
       }
 
       if (ch2Ref.current) {
@@ -886,108 +961,81 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
         hasAnimatedEntrance.current = true;
       }
 
-      if (!cached.mainFrames[238] || !cached.mainFrames[241] || !cached.mainFrames[1]) {
-        const missingTasks: (() => Promise<void>)[] = [];
-        for (let i = 0; i < TOTAL_FRAMES; i++) {
-          if (!cached.mainFrames[i]) {
-            const idx = i;
-            missingTasks.push(async () => {
-              if (isCancelled) return;
-              const img = await loadImage(getMainFrameUrl(idx, isCompact));
-              if (!isCancelled) {
-                cached.mainFrames[idx] = img;
-              }
-            });
-          }
-        }
-        if (missingTasks.length > 0) {
-          runWorkerPool(missingTasks, 16).then(() => {
-            if (!isCancelled) {
-              framesRef.current = cached.mainFrames;
-              lastFrameIndexRef.current = -99;
-            }
-          });
-        }
-      }
-
-      if (!cached.col1Frames[COLUMN_FRAMES_COUNT - 1] || !cached.col3Frames[COL3_FRAMES_COUNT - 1]) {
-        loadColumnFramesBackground(cached.col1Frames, cached.col2Frames, cached.col3Frames);
-      }
+      warmBitmapWindow(0, 0, -1);
 
       return () => {
         isCancelled = true;
+        isMountedRef.current = false;
+        bitmapPending.clear();
+        colPending.clear();
+        bitmapCache.forEach((bmp) => closeDrawable(bmp));
+        bitmapCache.clear();
+        col1Cache.forEach((bmp) => closeDrawable(bmp));
+        col1Cache.clear();
+        col2Cache.forEach((bmp) => closeDrawable(bmp));
+        col2Cache.clear();
+        col3Cache.forEach((bmp) => closeDrawable(bmp));
+        col3Cache.clear();
       };
     }
 
-    const loadedFrames: HTMLImageElement[] = new Array(TOTAL_FRAMES);
-    const col1Frames: HTMLImageElement[] = new Array(COLUMN_FRAMES_COUNT);
-    const col2Frames: HTMLImageElement[] = new Array(COLUMN_FRAMES_COUNT);
-    const col3Frames: HTMLImageElement[] = new Array(COL3_FRAMES_COUNT);
+    const anchorMap = new Map<number, FrameDrawable>();
+    const anchorSet = new Set<number>([0, 239, 240, 312, 346]);
+    for (let i = 24; i <= 216; i += 24) anchorSet.add(i);
 
-    // Progressive 3-tier preload sequence for fast initial unlock (~1s) with 0 visual compromises:
-    // - Phase 0 (Blocking gate): Opening Hero frames (0..12 even) + 12-frame Hero keyframes + Chapter anchors (240, 312, 346)
-    // - Phase 1 (Immediate background stream): Remaining Hero even frames + Scene 5, 4, 7 + Column starter posters
-    // - Phase 2 (Full 24fps infill): Remaining Hero odd frames + Column milestone & infill frames
-    const phase0Indices: number[] = [];
-    const phase1MainIndices: number[] = [];
-    const infillScene12Indices: number[] = [];
-
-    const phase0Set = new Set<number>([0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 239, 240, 312, 346]);
-    for (let i = 24; i <= 216; i += 24) phase0Set.add(i);
-
-    for (let i = 0; i < TOTAL_FRAMES; i++) {
-      if (phase0Set.has(i)) {
-        phase0Indices.push(i);
-      } else if (i <= 239 && i % 2 === 1) {
-        infillScene12Indices.push(i);
-      } else {
-        phase1MainIndices.push(i);
-      }
-    }
+    const phase0Set = new Set<number>(anchorSet);
+    for (let i = 0; i <= 8; i++) phase0Set.add(i);
+    const phase0Indices = Array.from(phase0Set).sort((a, b) => a - b);
 
     const startPreload = async () => {
       let loadedCount = 0;
       const totalCount = phase0Indices.length;
 
-      // Active Phase 0 tasks — loads critical opening & anchor frames off-thread
       const mainTasks = phase0Indices.map((idx) => async () => {
-        const img = await loadImage(getMainFrameUrl(idx, isCompact));
         if (isCancelled) return;
-        loadedFrames[idx] = img;
+        const bmp = await fetchDecodeDrawable(getMainFrameUrl(idx, isCompact));
+        if (isCancelled) {
+          closeDrawable(bmp);
+          return;
+        }
+        if (bmp) {
+          if (anchorSet.has(idx)) {
+            anchorMap.set(idx, bmp);
+          } else {
+            bitmapCache.set(idx, bmp);
+          }
+        }
         loadedCount++;
         const percent = Math.min(100, Math.floor((loadedCount / totalCount) * 100));
         setLoadingProgress(percent);
       });
 
-      // Robust fallback safety timeout (10s maximum) guarantees scroll is never permanently locked
       const timeoutPromise = new Promise<void>((resolve) => {
         setTimeout(resolve, 10000);
       });
 
-      // Run parallel workers for Phase 0 critical frames only
       await Promise.race([
-        runWorkerPool(mainTasks, 16),
+        runWorkerPool(mainTasks, 8),
         timeoutPromise,
       ]);
 
       if (isCancelled) return;
 
-      framesRef.current = loadedFrames;
+      anchorBitmapsRef.current = anchorMap;
       setIsLoaded(true);
       setLoadingProgress(100);
 
-      // Save into persistent global cache across page transitions
-      setGlobalFramesCache({
-        mainFrames: loadedFrames,
-        col1Frames,
-        col2Frames,
-        col3Frames,
+      const cacheEntry: OrionFramesCache = {
+        anchorBitmaps: anchorMap,
+        colAnchors: [null, null, null],
         isLoaded: true,
-      });
+      };
+      setGlobalFramesCache(cacheEntry);
 
-      if (loadedFrames[0]) {
-        renderToCanvas(loadedFrames[0]);
-        warmBitmapWindow(0, loadedFrames, 0, -1);
+      const frame0 = anchorMap.get(0) || null;
+      if (frame0) {
+        renderToCanvas(frame0);
+        warmBitmapWindow(0, 0, -1);
       }
 
       // Smooth preloader dissolve with guaranteed completion even in background tabs
@@ -1027,65 +1075,43 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
         );
       }
 
-      // Stream Phase 1 (remaining Hero even frames + Scene 5/4/7 + Column starter posters) immediately in background
-      const col1Initial = loadImage("/column-1-frames/frame_0001.webp").then((img) => {
-        if (isCancelled) return;
-        col1Frames[0] = img;
-        col1FramesRef.current = col1Frames;
-        col1LastFrameRef.current = 0;
-        renderFrameToColumnCanvas(col1CanvasRef.current, col1CtxRef, img);
-      });
-      const col2Initial = loadImage("/column-2-frames/frame_0001.webp").then((img) => {
-        if (isCancelled) return;
-        col2Frames[0] = img;
-        col2FramesRef.current = col2Frames;
-        col2LastFrameRef.current = 0;
-        renderFrameToColumnCanvas(col2CanvasRef.current, col2CtxRef, img);
-      });
-      const col3Initial = loadImage("/column-3-frames/frame_0001.webp").then((img) => {
-        if (isCancelled) return;
-        col3Frames[0] = img;
-        col3FramesRef.current = col3Frames;
-        col3LastFrameRef.current = 0;
-        renderFrameToColumnCanvas(col3CanvasRef.current, col3CtxRef, img);
-      });
-
-      const phase1Tasks = phase1MainIndices.map((idx) => async () => {
-        if (isCancelled) return;
-        const img = await loadImage(getMainFrameUrl(idx, isCompact));
-        if (!isCancelled) {
-          loadedFrames[idx] = img;
+      // Load only the 3 column starter poster frames (no 600-frame startup flood)
+      const colUrls = [
+        "/column-1-frames/frame_0001.webp",
+        "/column-2-frames/frame_0001.webp",
+        "/column-3-frames/frame_0001.webp",
+      ];
+      Promise.all(colUrls.map((u) => fetchDecodeDrawable(u))).then(([p1, p2, p3]) => {
+        if (isCancelled) {
+          closeDrawable(p1);
+          closeDrawable(p2);
+          closeDrawable(p3);
+          return;
+        }
+        colAnchorsRef.current = [p1, p2, p3];
+        cacheEntry.colAnchors = [p1, p2, p3];
+        if (p1) {
+          col1LastFrameRef.current = 0;
+          renderFrameToColumnCanvas(col1CanvasRef.current, col1CtxRef, p1);
+        }
+        if (p2) {
+          col2LastFrameRef.current = 0;
+          renderFrameToColumnCanvas(col2CanvasRef.current, col2CtxRef, p2);
+        }
+        if (p3) {
+          col3LastFrameRef.current = 0;
+          renderFrameToColumnCanvas(col3CanvasRef.current, col3CtxRef, p3);
         }
       });
 
-      await Promise.all([
-        col1Initial,
-        col2Initial,
-        col3Initial,
-        runWorkerPool(phase1Tasks, 16),
-      ]);
-      if (isCancelled) return;
-
-      framesRef.current = loadedFrames;
-      lastFrameIndexRef.current = -99;
-
-      // Phase 2: Stream remaining odd 24fps frames for Scene 1 & Scene 2, then column frames
-      const infillMainTasks = infillScene12Indices.map((idx) => async () => {
-        if (isCancelled) return;
-        const img = await loadImage(getMainFrameUrl(idx, isCompact));
-        if (!isCancelled) {
-          loadedFrames[idx] = img;
+      // Gently warm HTTP cache for remaining main frames (0 decoded bitmap memory retained)
+      const remainingUrls: string[] = [];
+      for (let i = 0; i < TOTAL_FRAMES; i++) {
+        if (!phase0Set.has(i)) {
+          remainingUrls.push(getMainFrameUrl(i, isCompact));
         }
-      });
-      runWorkerPool(infillMainTasks, 16).then(() => {
-        if (!isCancelled) {
-          framesRef.current = loadedFrames;
-          lastFrameIndexRef.current = -99; // Force redraw if resting on an odd frame
-        }
-      });
-
-      // Stream column frames in the background via the worker pool (milestones first, then infill)
-      loadColumnFramesBackground(col1Frames, col2Frames, col3Frames);
+      }
+      warmHttpCacheOnly(remainingUrls, 4);
     };
 
     startPreload();
@@ -1094,8 +1120,15 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
       isCancelled = true;
       isMountedRef.current = false;
       bitmapPending.clear();
-      bitmapCache.forEach((bmp) => bmp.close());
+      colPending.clear();
+      bitmapCache.forEach((bmp) => closeDrawable(bmp));
       bitmapCache.clear();
+      col1Cache.forEach((bmp) => closeDrawable(bmp));
+      col1Cache.clear();
+      col2Cache.forEach((bmp) => closeDrawable(bmp));
+      col2Cache.clear();
+      col3Cache.forEach((bmp) => closeDrawable(bmp));
+      col3Cache.clear();
     };
   }, [renderToCanvas, renderFrameToColumnCanvas, warmBitmapWindow]);
 
@@ -1170,8 +1203,9 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
     };
 
     const renderTick = () => {
-      const frames = framesRef.current;
-      if (!frames || frames.length === 0) return;
+      const cache = bitmapCacheRef.current;
+      const anchors = anchorBitmapsRef.current;
+      if (anchors.size === 0 && cache.size === 0) return;
 
       // Micro-smoothed progress interpolation for 60Hz/120Hz butter-smooth frame stepping
       const rawProg = scrollProgressRef.current;
@@ -1197,46 +1231,47 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
         lastBlendFrameRef.current = targetBlend;
         lastBlendAlphaRef.current = targetBlendAlpha;
 
-        const cache = bitmapCacheRef.current;
         const getFastDrawable = (idx: number): FrameDrawable | null => {
           if (idx < 0) return null;
           const bmp = cache.get(idx);
-          if (bmp && bmp.width > 0) {
-            // Refresh LRU order
+          if (isDrawableReady(bmp)) {
             cache.delete(idx);
             cache.set(idx, bmp);
             return bmp;
           }
-          return getSafeFrame(frames, idx);
+          return getSafeDrawable(cache, anchors, idx);
         };
 
         const imgA = getFastDrawable(targetMain);
         const imgB = getFastDrawable(targetBlend);
         renderToCanvas(imgA, imgB, targetBlendAlpha);
-        warmBitmapWindow(targetMain >= 0 ? targetMain : targetBlend, frames, targetMain, targetBlend);
+        warmBitmapWindow(targetMain >= 0 ? targetMain : targetBlend, targetMain, targetBlend);
       }
 
-      // Only draw column canvases when Section 6 is in the visible viewport
+      // Only draw and stream column canvases when Section 6 is in the visible viewport
       if (isSection6ActiveRef.current) {
         const col1Idx = targetCol1FrameRef.current;
         if (col1Idx !== col1LastFrameRef.current) {
           col1LastFrameRef.current = col1Idx;
-          const img1 = getSafeColFrame(col1FramesRef.current, col1Idx);
+          const img1 = getSafeColDrawable(col1CacheRef.current, colAnchorsRef.current[0], col1Idx);
           if (img1) renderFrameToColumnCanvas(col1CanvasRef.current, col1CtxRef, img1);
+          warmColumnBitmapWindow(1, col1Idx, COLUMN_FRAMES_COUNT);
         }
 
         const col2Idx = targetCol2FrameRef.current;
         if (col2Idx !== col2LastFrameRef.current) {
           col2LastFrameRef.current = col2Idx;
-          const img2 = getSafeColFrame(col2FramesRef.current, col2Idx);
+          const img2 = getSafeColDrawable(col2CacheRef.current, colAnchorsRef.current[1], col2Idx);
           if (img2) renderFrameToColumnCanvas(col2CanvasRef.current, col2CtxRef, img2);
+          warmColumnBitmapWindow(2, col2Idx, COLUMN_FRAMES_COUNT);
         }
 
         const col3Idx = targetCol3FrameRef.current;
         if (col3Idx !== col3LastFrameRef.current) {
           col3LastFrameRef.current = col3Idx;
-          const img3 = getSafeColFrame(col3FramesRef.current, col3Idx, COL3_FRAMES_COUNT);
+          const img3 = getSafeColDrawable(col3CacheRef.current, colAnchorsRef.current[2], col3Idx, COL3_FRAMES_COUNT);
           if (img3) renderFrameToColumnCanvas(col3CanvasRef.current, col3CtxRef, img3);
+          warmColumnBitmapWindow(3, col3Idx, COL3_FRAMES_COUNT);
         }
       }
     };
@@ -1246,7 +1281,7 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
     return () => {
       gsap.ticker.remove(renderTick);
     };
-  }, [renderToCanvas, renderFrameToColumnCanvas, warmBitmapWindow]);
+  }, [renderToCanvas, renderFrameToColumnCanvas, warmBitmapWindow, warmColumnBitmapWindow]);
 
   // ---------------------------------------------------------------------------
   // GSAP SCROLL LOGIC SYNCHRONIZED WITH LENIS
