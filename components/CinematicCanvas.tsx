@@ -756,7 +756,7 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
               }
               if (!evicted) break;
             }
-            if (targetMainFrameRef.current === idx) {
+            if (Math.abs(targetMainFrameRef.current - idx) <= 1) {
               lastFrameIndexRef.current = -99;
             }
             if (targetBlendFrameRef.current === idx) {
@@ -1044,8 +1044,14 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
     const anchorSet = new Set<number>([0, 239, 240, 312, 346]);
     for (let i = 12; i <= 228; i += 12) anchorSet.add(i);
 
-    const phase0Set = new Set<number>(anchorSet);
-    for (let i = 0; i <= 10; i++) phase0Set.add(i);
+    const decodeAtStartSet = new Set<number>(anchorSet);
+    for (let i = 0; i <= 10; i++) decodeAtStartSet.add(i);
+
+    // Phase 0 downloads compressed WebP Blobs for all even hero frames (0..238) + anchors
+    // (~16-33MB total) so the entire hero scroll is buffer-free from the very first scroll,
+    // while only decoding ~30 ImageBitmaps into GPU memory to prevent OOM.
+    const phase0Set = new Set<number>(decodeAtStartSet);
+    for (let i = 0; i <= 238; i += 2) phase0Set.add(i);
     const phase0Indices = Array.from(phase0Set).sort((a, b) => a - b);
 
     const startPreload = async () => {
@@ -1056,16 +1062,19 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
       const mainTasks = phase0Indices.map((idx) => async () => {
         if (isCancelled) return;
         const blob = await getOrFetchFrameBlob(idx);
-        const bmp = blob ? await decodeBlobToDrawable(blob, targetW) : null;
-        if (isCancelled) {
-          closeDrawable(bmp);
-          return;
-        }
-        if (bmp) {
-          if (anchorSet.has(idx)) {
-            anchorMap.set(idx, bmp);
-          } else {
-            bitmapCache.set(idx, bmp);
+        if (isCancelled) return;
+        if (blob && decodeAtStartSet.has(idx)) {
+          const bmp = await decodeBlobToDrawable(blob, targetW);
+          if (isCancelled) {
+            closeDrawable(bmp);
+            return;
+          }
+          if (bmp) {
+            if (anchorSet.has(idx)) {
+              anchorMap.set(idx, bmp);
+            } else {
+              bitmapCache.set(idx, bmp);
+            }
           }
         }
         loadedCount++;
@@ -1074,11 +1083,11 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
       });
 
       const timeoutPromise = new Promise<void>((resolve) => {
-        setTimeout(resolve, 10000);
+        setTimeout(resolve, 15000);
       });
 
       await Promise.race([
-        runWorkerPool(mainTasks, 8),
+        runWorkerPool(mainTasks, 10),
         timeoutPromise,
       ]);
 
