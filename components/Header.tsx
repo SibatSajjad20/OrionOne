@@ -4,7 +4,7 @@ import { forwardRef, useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { MessageCircle, Menu, X, ArrowUpRight, ChevronDown } from "lucide-react";
+import { MessageCircle, Menu, X, ArrowUpRight, ChevronDown, FileText } from "lucide-react";
 import {
   NAV_LINKS,
   RESIDENCE_SUITES_MENU,
@@ -328,8 +328,23 @@ const Header = forwardRef<HTMLElement, HeaderProps>(
               })}
             </nav>
 
-            {/* Actions: Private Tour CTA, and Mobile Menu Toggle */}
+            {/* Actions: Brochure, Private Tour CTA, and Mobile Menu Toggle */}
             <div className="flex items-center gap-2 sm:gap-2.5 lg:gap-3 shrink-0">
+              {/* Brochure PDF Link */}
+              <a
+                href="/orion-one-brochure.pdf"
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`hidden sm:inline-flex items-center justify-center gap-1.5 h-9 sm:h-9.5 text-[9.5px] sm:text-[10.5px] xl:text-[11px] font-bold uppercase tracking-[0.12em] sm:tracking-[0.14em] xl:tracking-[0.16em] px-3.5 sm:px-4 rounded-full border transition-all duration-300 motion-reduce:transition-none whitespace-nowrap shrink-0 group ${
+                  isSandTheme
+                    ? "border-[#153D3D]/25 text-[#153D3D] hover:border-[#153D3D] hover:bg-[#153D3D]/5"
+                    : "border-[#EDE5DA]/25 text-[#EDE5DA] hover:border-[#62AA9E] hover:text-[#62AA9E] hover:bg-[#62AA9E]/10"
+                }`}
+              >
+                <FileText className="w-3.5 h-3.5 text-[#62AA9E] shrink-0" />
+                <span>Brochure</span>
+              </a>
+
               {/* Book a Tour CTA Button */}
               <button
                 onClick={handleInquireClick}
@@ -560,6 +575,17 @@ const Header = forwardRef<HTMLElement, HeaderProps>(
                 <span>Book a Private Tour</span>
                 <ArrowUpRight className="w-4 h-4 stroke-[2.5]" />
               </button>
+
+              <a
+                href="/orion-one-brochure.pdf"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setMenuOpen(false)}
+                className="w-full min-h-[48px] py-3 rounded-full bg-transparent hover:bg-[#62AA9E]/10 border border-[#EDE5DA]/20 hover:border-[#62AA9E] text-[#EDE5DA] hover:text-[#62AA9E] font-sans-body font-medium text-xs tracking-[0.15em] uppercase transition-all flex items-center justify-center gap-2 active:scale-[0.98]"
+              >
+                <FileText className="w-4 h-4 text-[#62AA9E]" />
+                <span>Download Brochure (PDF)</span>
+              </a>
 
               <a
                 href="https://wa.me/92030166633?text=Hello,%20I%20am%20interested%20in%20Orion%20One"
