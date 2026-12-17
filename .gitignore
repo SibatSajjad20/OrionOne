@@ -50,6 +50,7 @@ next-env.d.ts
 *.psd
 *.cdr
 *.pdf
+!public/orion-one-brochure.pdf
 CLAUDE.md
 scene1_replacement*
 scene2_replacement*
