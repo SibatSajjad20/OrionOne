@@ -170,6 +170,42 @@ function closeDrawable(d: FrameDrawable | null | undefined): void {
   }
 }
 
+async function decodeBlobToDrawable(
+  blob: Blob,
+  maxWidth?: number
+): Promise<FrameDrawable | null> {
+  if (typeof createImageBitmap === "function") {
+    try {
+      if (maxWidth && maxWidth > 0 && maxWidth < 2560) {
+        try {
+          return await createImageBitmap(blob, {
+            resizeWidth: maxWidth,
+            resizeQuality: "medium",
+          });
+        } catch {
+          return await createImageBitmap(blob);
+        }
+      }
+      return await createImageBitmap(blob);
+    } catch {
+      return null;
+    }
+  }
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      resolve(img);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      resolve(null);
+    };
+    img.src = url;
+  });
+}
+
 async function fetchDecodeDrawable(src: string): Promise<FrameDrawable | null> {
   if (typeof createImageBitmap === "function" && typeof fetch === "function") {
     try {
@@ -258,6 +294,7 @@ const INVESTMENT_COLUMNS: InvestmentColumnConfig[] = [
 // ---------------------------------------------------------------------------
 interface OrionFramesCache {
   anchorBitmaps: Map<number, FrameDrawable>;
+  blobCache: Map<number, Blob>;
   colAnchors: (FrameDrawable | null)[];
   isLoaded: boolean;
 }
@@ -376,6 +413,10 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
   const anchorBitmapsRef = useRef<Map<number, FrameDrawable>>(
     initialCache?.anchorBitmaps || new Map()
   );
+  const blobCacheRef = useRef<Map<number, Blob>>(
+    initialCache?.blobCache || new Map()
+  );
+  const inFlightBlobRef = useRef<Map<number, Promise<Blob | null>>>(new Map());
   const colAnchorsRef = useRef<(FrameDrawable | null)[]>(
     initialCache?.colAnchors || [null, null, null]
   );
@@ -648,25 +689,52 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
     []
   );
 
-  // Sliding-window off-thread ImageBitmap pre-decoder with bounded LRU memory
+  const getOrFetchFrameBlob = useCallback((idx: number): Promise<Blob | null> => {
+    const existing = blobCacheRef.current.get(idx);
+    if (existing) return Promise.resolve(existing);
+
+    const inflight = inFlightBlobRef.current.get(idx);
+    if (inflight) return inflight;
+
+    const url = getMainFrameUrl(idx, isCompactRef.current);
+    const p = fetch(url)
+      .then(async (res) => {
+        if (!res.ok) return null;
+        const blob = await res.blob();
+        blobCacheRef.current.set(idx, blob);
+        return blob;
+      })
+      .catch(() => null)
+      .finally(() => {
+        inFlightBlobRef.current.delete(idx);
+      });
+
+    inFlightBlobRef.current.set(idx, p);
+    return p;
+  }, []);
+
+  // Sliding-window off-thread ImageBitmap pre-decoder with compressed Blob cache
   const warmBitmapWindow = useCallback(
     (centerIdx: number, protectA: number, protectB: number) => {
       if (centerIdx < 0) return;
       const cache = bitmapCacheRef.current;
       const pending = bitmapPendingRef.current;
       const anchors = anchorBitmapsRef.current;
-      const maxBitmaps = isCompactRef.current ? 16 : 28;
-      const maxConcurrent = 6;
+      const maxBitmaps = isCompactRef.current ? 20 : 36;
+      const maxConcurrent = 8;
+      const targetW = canvasRef.current?.width ? Math.min(2560, Math.max(1280, canvasRef.current.width)) : undefined;
 
       const offsets = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, 6, -5, 7, 8, -6, 9, 10, 11, 12];
       for (const offset of offsets) {
-        if (pending.size >= maxConcurrent) break;
+        // Never block the exact active frame (offset === 0) behind background decodes
+        if (offset !== 0 && pending.size >= maxConcurrent) break;
         const idx = centerIdx + offset;
         if (idx < 0 || idx >= TOTAL_FRAMES) continue;
         if (cache.has(idx) || anchors.has(idx) || pending.has(idx)) continue;
 
         pending.add(idx);
-        fetchDecodeDrawable(getMainFrameUrl(idx, isCompactRef.current))
+        getOrFetchFrameBlob(idx)
+          .then((blob) => (blob ? decodeBlobToDrawable(blob, targetW) : null))
           .then((bmp) => {
             pending.delete(idx);
             if (!bmp) return;
@@ -700,7 +768,7 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
           });
       }
     },
-    []
+    [getOrFetchFrameBlob]
   );
 
   const warmColumnBitmapWindow = useCallback(
@@ -920,18 +988,10 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
       await Promise.all(workers);
     };
 
-    const warmHttpCacheOnly = (urls: string[], concurrency = 4) => {
-      if (typeof fetch !== "function") return;
-      const tasks = urls.map((url) => async () => {
+    const streamBlobsBackground = (indices: number[], concurrency = 8) => {
+      const tasks = indices.map((idx) => async () => {
         if (isCancelled) return;
-        try {
-          const res = await fetch(url);
-          if (res.ok) {
-            await res.arrayBuffer();
-          }
-        } catch {
-          // ignore background warm errors
-        }
+        await getOrFetchFrameBlob(idx);
       });
       runWorkerPool(tasks, concurrency);
     };
@@ -940,6 +1000,7 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
     const cached = getGlobalFramesCache();
     if (cached?.isLoaded && cached.anchorBitmaps.size > 0) {
       anchorBitmapsRef.current = cached.anchorBitmaps;
+      blobCacheRef.current = cached.blobCache;
       colAnchorsRef.current = cached.colAnchors;
 
       const frame0 = cached.anchorBitmaps.get(0) || null;
@@ -981,19 +1042,21 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
 
     const anchorMap = new Map<number, FrameDrawable>();
     const anchorSet = new Set<number>([0, 239, 240, 312, 346]);
-    for (let i = 24; i <= 216; i += 24) anchorSet.add(i);
+    for (let i = 12; i <= 228; i += 12) anchorSet.add(i);
 
     const phase0Set = new Set<number>(anchorSet);
-    for (let i = 0; i <= 8; i++) phase0Set.add(i);
+    for (let i = 0; i <= 10; i++) phase0Set.add(i);
     const phase0Indices = Array.from(phase0Set).sort((a, b) => a - b);
 
     const startPreload = async () => {
       let loadedCount = 0;
       const totalCount = phase0Indices.length;
+      const targetW = canvasRef.current?.width ? Math.min(2560, Math.max(1280, canvasRef.current.width)) : undefined;
 
       const mainTasks = phase0Indices.map((idx) => async () => {
         if (isCancelled) return;
-        const bmp = await fetchDecodeDrawable(getMainFrameUrl(idx, isCompact));
+        const blob = await getOrFetchFrameBlob(idx);
+        const bmp = blob ? await decodeBlobToDrawable(blob, targetW) : null;
         if (isCancelled) {
           closeDrawable(bmp);
           return;
@@ -1027,6 +1090,7 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
 
       const cacheEntry: OrionFramesCache = {
         anchorBitmaps: anchorMap,
+        blobCache: blobCacheRef.current,
         colAnchors: [null, null, null],
         isLoaded: true,
       };
@@ -1104,14 +1168,21 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
         }
       });
 
-      // Gently warm HTTP cache for remaining main frames (0 decoded bitmap memory retained)
-      const remainingUrls: string[] = [];
+      // Stream remaining compressed WebP Blobs into memory (~67MB total for all 240 hero frames)
+      // Prioritized order: Hero even frames -> Hero odd frames -> Scene 5/4/7
+      const heroEven: number[] = [];
+      const heroOdd: number[] = [];
+      const laterScenes: number[] = [];
       for (let i = 0; i < TOTAL_FRAMES; i++) {
-        if (!phase0Set.has(i)) {
-          remainingUrls.push(getMainFrameUrl(i, isCompact));
+        if (phase0Set.has(i)) continue;
+        if (i <= 239) {
+          if (i % 2 === 0) heroEven.push(i);
+          else heroOdd.push(i);
+        } else {
+          laterScenes.push(i);
         }
       }
-      warmHttpCacheOnly(remainingUrls, 4);
+      streamBlobsBackground([...heroEven, ...heroOdd, ...laterScenes], 8);
     };
 
     startPreload();
@@ -1130,7 +1201,7 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
       col3Cache.forEach((bmp) => closeDrawable(bmp));
       col3Cache.clear();
     };
-  }, [renderToCanvas, renderFrameToColumnCanvas, warmBitmapWindow]);
+  }, [renderToCanvas, renderFrameToColumnCanvas, warmBitmapWindow, getOrFetchFrameBlob]);
 
   // Handle Resize
   useEffect(() => {
