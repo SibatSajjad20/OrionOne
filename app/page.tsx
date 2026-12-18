@@ -18,7 +18,13 @@ if (typeof window !== "undefined") {
 }
 
 export default function Home() {
-  preload("/hero-original-poster.webp", { as: "image", fetchPriority: "high" });
+  preload("/images/hero-original-poster-1280.webp", {
+    as: "image",
+    fetchPriority: "high",
+    imageSrcSet:
+      "/images/hero-original-poster-720.webp 720w, /images/hero-original-poster-1280.webp 1280w, /hero-original-poster.webp 1920w",
+    imageSizes: "100vw",
+  });
   const [isInquiryOpen, setIsInquiryOpen] = useState(false);
 
   useEffect(() => {

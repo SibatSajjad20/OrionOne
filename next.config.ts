@@ -110,6 +110,16 @@ const nextConfig: NextConfig = {
                 },
               ],
             },
+            {
+              // Root media (hero video, poster, legacy mp4s) otherwise ships as max-age=0.
+              source: "/:file(.*\\.(?:mp4|webm|webp|avif|woff2|pdf))",
+              headers: [
+                {
+                  key: "Cache-Control",
+                  value: "public, max-age=31536000, immutable",
+                },
+              ],
+            },
           ]
         : []),
     ];
