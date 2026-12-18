@@ -324,7 +324,7 @@ export default function OrionLogoScrollWheel({
       canvas,
       alpha: true,
       antialias: true,
-      powerPreference: "high-performance",
+      powerPreference: isMobileOrCoarse ? "low-power" : "high-performance",
     });
     renderer.setPixelRatio(dpr);
     renderer.setSize(container.clientWidth, container.clientHeight, false);
