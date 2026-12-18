@@ -18,7 +18,7 @@ if (typeof window !== "undefined") {
 }
 
 export default function Home() {
-  preload("/hero-frames/frame_0001.webp", { as: "image", fetchPriority: "high" });
+  preload("/hero-original-poster.webp", { as: "image", fetchPriority: "high" });
   const [isInquiryOpen, setIsInquiryOpen] = useState(false);
 
   useEffect(() => {

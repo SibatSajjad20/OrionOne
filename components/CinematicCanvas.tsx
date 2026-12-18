@@ -23,7 +23,6 @@ if (typeof window !== "undefined") {
 // When new section-specific cut frames are provided, simply swap the folder path
 // or configure chapter-specific frame sequences below.
 // ---------------------------------------------------------------------------
-const HERO_FRAMES_COUNT = 240;
 const CLOSING_FRAMES_COUNT = 24;
 const TOTAL_FRAMES = 346 + CLOSING_FRAMES_COUNT;
 const COLUMN_FRAMES_COUNT = 240;
@@ -42,19 +41,14 @@ interface ChapterDef {
 }
 
 const CHAPTER_DEFS: ChapterDef[] = [
-  { id: "scene2", name: "Architecture", startIdx: 0, endIdx: 239, anchorIdx: 0 },        // hero-frames 1..240 (Architecture + Waterfront)
   { id: "scene5", name: "Masterplan", startIdx: 240, endIdx: 311, anchorIdx: 240 },      // video-frames 205..276 (pure Masterplan)
   { id: "scene4", name: "Destination", startIdx: 312, endIdx: 345, anchorIdx: 312 },     // video-frames 164..197 (Infinity Pool)
   { id: "scene7", name: "Closing", startIdx: 346, endIdx: 369, anchorIdx: 346 },         // closing-frames 1..24
 ];
 
-function getMainFrameUrl(idx: number, isCompact: boolean = false): string {
-  if (idx <= 239) {
-    const frameNum = String(idx + 1).padStart(4, "0");
-    if (isCompact && idx > 0) {
-      return `/hero-frames-mobile/frame_${frameNum}.webp`;
-    }
-    return `/hero-frames/frame_${frameNum}.webp`;
+function getMainFrameUrl(idx: number): string {
+  if (idx < 240) {
+    return "";
   }
   if (idx <= 311) {
     const frameNum = String(idx - 240 + 205).padStart(4, "0");
@@ -113,7 +107,7 @@ function getSafeDrawable(
 
   const chapter = CHAPTER_DEFS.find((c) => targetIdx >= c.startIdx && targetIdx <= c.endIdx);
   if (!chapter) {
-    return anchors.get(312) || anchors.get(346) || anchors.get(240) || anchors.get(0) || null;
+    return anchors.get(312) || anchors.get(346) || anchors.get(240) || null;
   }
 
   let bestFrame: FrameDrawable | null = null;
@@ -130,7 +124,7 @@ function getSafeDrawable(
   }
 
   if (bestFrame) return bestFrame;
-  return anchors.get(chapter.anchorIdx) || anchors.get(0) || null;
+  return anchors.get(chapter.anchorIdx) || null;
 }
 
 function getSafeColDrawable(
@@ -171,21 +165,10 @@ function closeDrawable(d: FrameDrawable | null | undefined): void {
 }
 
 async function decodeBlobToDrawable(
-  blob: Blob,
-  maxWidth?: number
+  blob: Blob
 ): Promise<FrameDrawable | null> {
   if (typeof createImageBitmap === "function") {
     try {
-      if (maxWidth && maxWidth > 0 && maxWidth < 2560) {
-        try {
-          return await createImageBitmap(blob, {
-            resizeWidth: maxWidth,
-            resizeQuality: "medium",
-          });
-        } catch {
-          return await createImageBitmap(blob);
-        }
-      }
       return await createImageBitmap(blob);
     } catch {
       return null;
@@ -306,9 +289,9 @@ function getGlobalFramesCache(): OrionFramesCache | null {
     return moduleFramesCache;
   }
   if (typeof window !== "undefined") {
-    const win = window as unknown as { __orionFramesCacheV9?: OrionFramesCache };
-    if (win.__orionFramesCacheV9?.isLoaded && win.__orionFramesCacheV9.anchorBitmaps.size > 0) {
-      moduleFramesCache = win.__orionFramesCacheV9;
+    const win = window as unknown as { __orionFramesCacheV11?: OrionFramesCache };
+    if (win.__orionFramesCacheV11?.isLoaded && win.__orionFramesCacheV11.anchorBitmaps.size > 0) {
+      moduleFramesCache = win.__orionFramesCacheV11;
       return moduleFramesCache;
     }
   }
@@ -318,7 +301,7 @@ function getGlobalFramesCache(): OrionFramesCache | null {
 function setGlobalFramesCache(cache: OrionFramesCache): void {
   moduleFramesCache = cache;
   if (typeof window !== "undefined") {
-    (window as unknown as { __orionFramesCacheV9?: OrionFramesCache }).__orionFramesCacheV9 = cache;
+    (window as unknown as { __orionFramesCacheV11?: OrionFramesCache }).__orionFramesCacheV11 = cache;
   }
 }
 
@@ -336,6 +319,9 @@ function formatVideoTime(seconds: number): string {
 function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
   const containerRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const heroVideoRef = useRef<HTMLVideoElement>(null);
+  const latestHeroTargetTimeRef = useRef<number | null>(null);
+  const isHeroVisibleRef = useRef<boolean>(true);
 
   // Story Chapter Overlay Refs
   const ch2Ref = useRef<HTMLDivElement>(null); // 01. Architecture / A New Horizon
@@ -422,7 +408,7 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
   );
 
   // Render Target State Refs for Decoupled RAF Engine (with Dual-Frame Hardware Crossfade)
-  const targetMainFrameRef = useRef<number>(0);
+  const targetMainFrameRef = useRef<number>(-1);
   const targetBlendFrameRef = useRef<number>(-1);
   const targetBlendAlphaRef = useRef<number>(0);
   const lastBlendFrameRef = useRef<number>(-1);
@@ -696,8 +682,9 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
     const inflight = inFlightBlobRef.current.get(idx);
     if (inflight) return inflight;
 
-    const url = getMainFrameUrl(idx, isCompactRef.current);
-    const p = fetch(url)
+    const url = getMainFrameUrl(idx);
+    if (!url) return Promise.resolve(null);
+    const p = fetch(url, { cache: "force-cache" })
       .then(async (res) => {
         if (!res.ok) return null;
         const blob = await res.blob();
@@ -720,21 +707,20 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
       const cache = bitmapCacheRef.current;
       const pending = bitmapPendingRef.current;
       const anchors = anchorBitmapsRef.current;
-      const maxBitmaps = isCompactRef.current ? 20 : 36;
-      const maxConcurrent = 8;
-      const targetW = canvasRef.current?.width ? Math.min(2560, Math.max(1280, canvasRef.current.width)) : undefined;
+      const maxBitmaps = isCompactRef.current ? 32 : 72;
+      const maxConcurrent = 14;
 
-      const offsets = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, 6, -5, 7, 8, -6, 9, 10, 11, 12];
+      const offsets = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, 7, 8, -6, 9, 10, 11, 12, 13, 14, 15, 16];
       for (const offset of offsets) {
         // Never block the exact active frame (offset === 0) behind background decodes
         if (offset !== 0 && pending.size >= maxConcurrent) break;
         const idx = centerIdx + offset;
-        if (idx < 0 || idx >= TOTAL_FRAMES) continue;
+        if (idx < 240 || idx >= TOTAL_FRAMES) continue;
         if (cache.has(idx) || anchors.has(idx) || pending.has(idx)) continue;
 
         pending.add(idx);
         getOrFetchFrameBlob(idx)
-          .then((blob) => (blob ? decodeBlobToDrawable(blob, targetW) : null))
+          .then((blob) => (blob ? decodeBlobToDrawable(blob) : null))
           .then((bmp) => {
             pending.delete(idx);
             if (!bmp) return;
@@ -756,7 +742,7 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
               }
               if (!evicted) break;
             }
-            if (Math.abs(targetMainFrameRef.current - idx) <= 1) {
+            if (Math.abs(targetMainFrameRef.current - idx) <= 6) {
               lastFrameIndexRef.current = -99;
             }
             if (targetBlendFrameRef.current === idx) {
@@ -962,6 +948,13 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
     isMountedRef.current = true;
     const isCompact = detectCompactDevice();
     isCompactRef.current = isCompact;
+    const heroSrc = isCompact
+      ? "/hero-original-720.mp4"
+      : "/hero-original-upscaled-1080.mp4";
+    if (heroVideoRef.current && heroVideoRef.current.getAttribute("src") !== heroSrc) {
+      heroVideoRef.current.src = heroSrc;
+      heroVideoRef.current.load();
+    }
     const bitmapCache = bitmapCacheRef.current;
     const bitmapPending = bitmapPendingRef.current;
     const col1Cache = col1CacheRef.current;
@@ -1003,10 +996,6 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
       blobCacheRef.current = cached.blobCache;
       colAnchorsRef.current = cached.colAnchors;
 
-      const frame0 = cached.anchorBitmaps.get(0) || null;
-      if (frame0) {
-        renderToCanvas(frame0);
-      }
       if (col1CanvasRef.current && cached.colAnchors[0]) {
         renderFrameToColumnCanvas(col1CanvasRef.current, col1CtxRef, cached.colAnchors[0]);
       }
@@ -1022,7 +1011,7 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
         hasAnimatedEntrance.current = true;
       }
 
-      warmBitmapWindow(0, 0, -1);
+      warmBitmapWindow(240, 240, -1);
 
       return () => {
         isCancelled = true;
@@ -1041,30 +1030,22 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
     }
 
     const anchorMap = new Map<number, FrameDrawable>();
-    const anchorSet = new Set<number>([0, 239, 240, 312, 346]);
-    for (let i = 12; i <= 228; i += 12) anchorSet.add(i);
+    const anchorSet = new Set<number>([240, 312, 346]);
 
     const decodeAtStartSet = new Set<number>(anchorSet);
-    for (let i = 0; i <= 10; i++) decodeAtStartSet.add(i);
-
-    // Phase 0 downloads compressed WebP Blobs for all even hero frames (0..238) + anchors
-    // (~16-33MB total) so the entire hero scroll is buffer-free from the very first scroll,
-    // while only decoding ~30 ImageBitmaps into GPU memory to prevent OOM.
     const phase0Set = new Set<number>(decodeAtStartSet);
-    for (let i = 0; i <= 238; i += 2) phase0Set.add(i);
     const phase0Indices = Array.from(phase0Set).sort((a, b) => a - b);
 
     const startPreload = async () => {
       let loadedCount = 0;
       const totalCount = phase0Indices.length;
-      const targetW = canvasRef.current?.width ? Math.min(2560, Math.max(1280, canvasRef.current.width)) : undefined;
 
       const mainTasks = phase0Indices.map((idx) => async () => {
         if (isCancelled) return;
         const blob = await getOrFetchFrameBlob(idx);
         if (isCancelled) return;
         if (blob && decodeAtStartSet.has(idx)) {
-          const bmp = await decodeBlobToDrawable(blob, targetW);
+          const bmp = await decodeBlobToDrawable(blob);
           if (isCancelled) {
             closeDrawable(bmp);
             return;
@@ -1087,7 +1068,7 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
       });
 
       await Promise.race([
-        runWorkerPool(mainTasks, 10),
+        runWorkerPool(mainTasks, 12),
         timeoutPromise,
       ]);
 
@@ -1105,11 +1086,7 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
       };
       setGlobalFramesCache(cacheEntry);
 
-      const frame0 = anchorMap.get(0) || null;
-      if (frame0) {
-        renderToCanvas(frame0);
-        warmBitmapWindow(0, 0, -1);
-      }
+      warmBitmapWindow(240, 240, -1);
 
       // Smooth preloader dissolve with guaranteed completion even in background tabs
       let preloaderFinished = false;
@@ -1177,21 +1154,13 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
         }
       });
 
-      // Stream remaining compressed WebP Blobs into memory (~67MB total for all 240 hero frames)
-      // Prioritized order: Hero even frames -> Hero odd frames -> Scene 5/4/7
-      const heroEven: number[] = [];
-      const heroOdd: number[] = [];
+      // Stream remaining compressed WebP Blobs into memory for Masterplan, Destination & Closing
       const laterScenes: number[] = [];
-      for (let i = 0; i < TOTAL_FRAMES; i++) {
+      for (let i = 240; i < TOTAL_FRAMES; i++) {
         if (phase0Set.has(i)) continue;
-        if (i <= 239) {
-          if (i % 2 === 0) heroEven.push(i);
-          else heroOdd.push(i);
-        } else {
-          laterScenes.push(i);
-        }
+        laterScenes.push(i);
       }
-      streamBlobsBackground([...heroEven, ...heroOdd, ...laterScenes], 8);
+      streamBlobsBackground(laterScenes, 8);
     };
 
     startPreload();
@@ -1229,10 +1198,8 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
 
     const computeFramesForProgress = (progress: number) => {
       if (progress <= 0.208) {
-        // Scene 1 & 2 unified: Architecture ("A New Horizon of Luxury.") -> Waterfront ("Life, by the Water.")
-        // Scrubs continuously through hero-frames 0..239 at full 24fps, cutting cleanly when "Life, by the Water." ends
-        const norm = Math.max(0, Math.min(1, progress / 0.208));
-        targetMainFrameRef.current = Math.round(norm * 239);
+        // Scene 1 & 2 unified: handled by scroll-scrubbed <video> element
+        targetMainFrameRef.current = -1;
         targetBlendFrameRef.current = -1;
         targetBlendAlphaRef.current = 0;
       } else if (progress <= 0.335) {
@@ -1283,10 +1250,6 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
     };
 
     const renderTick = () => {
-      const cache = bitmapCacheRef.current;
-      const anchors = anchorBitmapsRef.current;
-      if (anchors.size === 0 && cache.size === 0) return;
-
       // Micro-smoothed progress interpolation for 60Hz/120Hz butter-smooth frame stepping
       const rawProg = scrollProgressRef.current;
       const diff = rawProg - smoothedProg;
@@ -1295,6 +1258,32 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
       } else {
         smoothedProg += diff * 0.35;
       }
+
+      const heroVideo = heroVideoRef.current;
+      const isHeroRange = smoothedProg <= 0.208;
+      if (heroVideo) {
+        if (isHeroRange !== isHeroVisibleRef.current) {
+          isHeroVisibleRef.current = isHeroRange;
+          heroVideo.style.visibility = isHeroRange ? "visible" : "hidden";
+          heroVideo.style.opacity = isHeroRange ? "1" : "0";
+        }
+        if (isHeroRange) {
+          const norm = Math.max(0, Math.min(1, smoothedProg / 0.208));
+          const duration = heroVideo.duration;
+          if (Number.isFinite(duration) && duration > 0) {
+            const targetTime = norm * duration;
+            latestHeroTargetTimeRef.current = targetTime;
+            if (!heroVideo.seeking && Math.abs(targetTime - heroVideo.currentTime) >= 1 / 48) {
+              heroVideo.currentTime = targetTime;
+            }
+          }
+        }
+      }
+
+      const cache = bitmapCacheRef.current;
+      const anchors = anchorBitmapsRef.current;
+      if (anchors.size === 0 && cache.size === 0) return;
+
       computeFramesForProgress(smoothedProg);
 
       const targetMain = targetMainFrameRef.current;
@@ -1625,6 +1614,22 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
     };
   }, [renderToCanvas, renderFrameToColumnCanvas]);
 
+  const handleHeroSeeked = useCallback(() => {
+    const video = heroVideoRef.current;
+    const target = latestHeroTargetTimeRef.current;
+    if (
+      video &&
+      isHeroVisibleRef.current &&
+      target !== null &&
+      Number.isFinite(video.duration) &&
+      video.duration > 0 &&
+      !video.seeking &&
+      Math.abs(target - video.currentTime) >= 1 / 48
+    ) {
+      video.currentTime = target;
+    }
+  }, []);
+
   return (
     <section
       ref={containerRef}
@@ -1634,7 +1639,7 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
       {/* Fallback First Frame for instantaneous full-bleed load */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src="/hero-frames/frame_0001.webp"
+        src="/hero-original-poster.webp"
         alt="Orion One Lakefront"
         fetchPriority="high"
         decoding="async"
@@ -1652,6 +1657,19 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
         id="journey-canvas"
         className="absolute inset-0 w-full h-full object-cover z-0 will-change-transform"
         style={{ transform: "translateZ(0)" }}
+      />
+
+      {/* Original Hero Video Layer (scroll-scrubbed, progress 0..0.208) */}
+      <video
+        ref={heroVideoRef}
+        muted
+        playsInline
+        preload="auto"
+        poster="/hero-original-poster.webp"
+        onSeeked={handleHeroSeeked}
+        onLoadedMetadata={handleHeroSeeked}
+        className="absolute inset-0 w-full h-full object-cover z-0 pointer-events-none will-change-transform"
+        style={{ transform: "translateZ(0)", visibility: "visible", opacity: 1 }}
       />
 
       {/* --------------------------------------------------------------------- */}
