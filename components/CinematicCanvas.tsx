@@ -37,7 +37,9 @@ const COLUMN_POSTERS = [
 ] as const;
 
 function columnScrubSrc(col: 1 | 2 | 3, compact: boolean): string {
-  return `/videos/column-${col}-${compact ? "640" : "960"}.mp4`;
+  // Column 3's 1920 frames are an upscale of a 1280x720 source, so both tiers use 1280.
+  if (col === 3) return "/videos/column-3-1280.mp4";
+  return `/videos/column-${col}-${compact ? "1280" : "1920"}.mp4`;
 }
 
 function columnTargetTime(frameIdx: number, frameCount: number, duration: number): number {
@@ -795,7 +797,7 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
       const anchors = anchorBitmapsRef.current;
       const maxBitmaps = isCompactRef.current ? 6 : 10;
       const maxConcurrent = isCompactRef.current ? 2 : 3;
-      const maxWidth = isCompactRef.current ? 960 : 1920;
+      const maxWidth = isCompactRef.current ? 1280 : 1920;
 
       if (Math.abs(centerIdx - lastBitmapCenterRef.current) > 8) {
         bitmapEpochRef.current += 1;
@@ -906,12 +908,12 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
     const canvas = canvasRef.current;
     const isMobile = window.innerWidth < 768;
     isCompactRef.current = detectCompactDevice();
-    const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 2 : 2);
     if (canvas) {
       const rawW = window.innerWidth * dpr;
       const rawH = window.innerHeight * dpr;
-      const maxW = isMobile ? 960 : 2560;
-      const maxH = 1440;
+      const maxW = isMobile ? 1280 : 2560;
+      const maxH = isMobile ? 1920 : 1440;
       const capScale = Math.min(1, maxW / Math.max(rawW, 1), maxH / Math.max(rawH, 1));
       canvas.width = Math.max(1, Math.round(rawW * capScale));
       canvas.height = Math.max(1, Math.round(rawH * capScale));
@@ -1093,7 +1095,7 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
 
     const anchorTimer = window.setTimeout(() => {
       if (isCancelled) return;
-      const maxWidth = isCompactRef.current ? 960 : 1920;
+      const maxWidth = isCompactRef.current ? 1280 : 1920;
       [240, 312, 346].forEach((idx) => {
         getOrFetchFrameBlob(idx)
           .then((blob) => (blob ? decodeBlobToDrawable(blob, maxWidth) : null))
