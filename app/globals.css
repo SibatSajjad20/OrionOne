@@ -1,5 +1,21 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "Luxia Display Fallback";
+  src: url("/fonts/luxia-display.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Luxia Fallback";
+  src: url("/fonts/luxia-regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 @theme {
   --color-moss: #153D3D;
   --color-moss-dark: #0d2828;
@@ -11,9 +27,9 @@
   --color-stone: #808080;
   --color-martian: #B2CE93;
 
-  --font-luxia: var(--font-luxia-src), serif;
-  --font-luxia-display: var(--font-luxia-display-src), var(--font-luxia-src), serif;
-  --font-serif: var(--font-luxia-src), serif;
+  --font-luxia: var(--font-luxia-src), "Luxia Fallback", serif;
+  --font-luxia-display: var(--font-luxia-display-src), "Luxia Display Fallback", var(--font-luxia-src), "Luxia Fallback", serif;
+  --font-serif: var(--font-luxia-src), "Luxia Fallback", serif;
   --font-sans: var(--font-montserrat), "Montserrat", system-ui, sans-serif;
 }
 

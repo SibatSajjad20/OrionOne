@@ -84,38 +84,51 @@ const Header = forwardRef<HTMLElement, HeaderProps>(
 
       sections.forEach((sec) => observer.observe(sec));
 
-      const handleScroll = () => {
-        const y = window.scrollY;
-        setScrolled(y > 15);
+      let ticking = false;
+      let lastScrolled = false;
+      let docHeight = Math.max(
+        1,
+        document.documentElement.scrollHeight - window.innerHeight
+      );
 
-        if (!reducedMotion && progressBarRef.current) {
-          const docHeight =
-            document.documentElement.scrollHeight - window.innerHeight;
-          const progress =
-            docHeight > 0 ? Math.min(1, Math.max(0, y / docHeight)) : 0;
-          progressBarRef.current.style.transform = `scaleY(${progress})`;
+      const applyScroll = () => {
+        ticking = false;
+        const y = window.scrollY;
+        const nextScrolled = y > 15;
+        if (nextScrolled !== lastScrolled) {
+          lastScrolled = nextScrolled;
+          setScrolled(nextScrolled);
         }
 
-        // Fallback check for pinned/sticky sections under header (y = 36px)
-        const probeY = 36;
-        for (let i = sections.length - 1; i >= 0; i--) {
-          const rect = sections[i].getBoundingClientRect();
-          if (rect.top <= probeY && rect.bottom >= probeY) {
-            const bg = sections[i].dataset.bg as HeaderTheme | undefined;
-            if (bg === "sand" || bg === "moss" || bg === "mint") {
-              setActiveTheme(bg);
-            }
-            break;
-          }
+        if (!reducedMotion && progressBarRef.current) {
+          const progress = Math.min(1, Math.max(0, y / docHeight));
+          progressBarRef.current.style.transform = `scaleY(${progress})`;
         }
       };
 
+      const handleScroll = () => {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(applyScroll);
+      };
+
+      const handleResize = () => {
+        refreshSections();
+        docHeight = Math.max(
+          1,
+          document.documentElement.scrollHeight - window.innerHeight
+        );
+        applyScroll();
+      };
+
       window.addEventListener("scroll", handleScroll, { passive: true });
-      handleScroll();
+      window.addEventListener("resize", handleResize);
+      applyScroll();
 
       return () => {
         observer.disconnect();
         window.removeEventListener("scroll", handleScroll);
+        window.removeEventListener("resize", handleResize);
       };
     }, [pathname]);
 
@@ -198,7 +211,7 @@ const Header = forwardRef<HTMLElement, HeaderProps>(
         <header
           ref={ref}
           data-header-theme={activeTheme}
-          className={`fixed top-0 left-0 right-0 z-[60] transition-all duration-300 motion-reduce:transition-none border-b backdrop-blur-none md:backdrop-blur-xl ${headerSurfaceClass} ${className}`}
+          className={`fixed top-0 left-0 right-0 z-[60] transition-all duration-300 motion-reduce:transition-none border-b backdrop-blur-none ${headerSurfaceClass} ${className}`}
         >
           <div className="w-full max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 h-full flex items-center justify-between gap-3 sm:gap-4">
             {/* Primary Wordmark & Sun-over-water Horizon Mark (NEVER rotated per brand rule) */}
