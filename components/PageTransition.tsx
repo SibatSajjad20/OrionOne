@@ -4,6 +4,8 @@ import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import ScrollTrigger from "gsap/ScrollTrigger";
 
+let hasCompletedFirstPaint = false;
+
 export default function PageTransition({
   children,
 }: {
@@ -18,7 +20,8 @@ export default function PageTransition({
     if (!root) return;
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduced) {
+    if (reduced || !hasCompletedFirstPaint) {
+      hasCompletedFirstPaint = true;
       gsap.set(root, { opacity: 1, clearProps: "all" });
       if (curtain) gsap.set(curtain, { autoAlpha: 0 });
       return;
