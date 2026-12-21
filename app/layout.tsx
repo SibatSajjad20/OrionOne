@@ -21,6 +21,7 @@ const luxia = localFont({
   src: [{ path: "./fonts/luxia-regular.woff2", weight: "400", style: "normal" }],
   variable: "--font-luxia-src",
   display: "swap",
+  preload: true,
   adjustFontFallback: false,
 });
 
@@ -29,6 +30,7 @@ const luxiaDisplay = localFont({
   src: [{ path: "./fonts/luxia-display.woff2", weight: "500", style: "normal" }],
   variable: "--font-luxia-display-src",
   display: "swap",
+  preload: true,
   adjustFontFallback: false,
 });
 
@@ -118,9 +120,25 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <head suppressHydrationWarning>
+        <link
+          rel="preload"
+          href="/fonts/luxia-display.woff2"
+          as="font"
+          type="font/woff2"
+          crossOrigin="anonymous"
+        />
+        <link
+          rel="preload"
+          href="/fonts/luxia-regular.woff2"
+          as="font"
+          type="font/woff2"
+          crossOrigin="anonymous"
+        />
         <JsonLd />
       </head>
-      <body className="min-h-screen bg-[#153D3D] text-[#EDE5DA] selection:bg-[#62AA9E] selection:text-[#153D3D]">
+      <body
+        className={`${luxia.variable} ${luxiaDisplay.variable} ${montserrat.variable} min-h-screen bg-[#153D3D] text-[#EDE5DA] selection:bg-[#62AA9E] selection:text-[#153D3D]`}
+      >
         <SmoothScroll>
           {children}
         </SmoothScroll>
