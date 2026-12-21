@@ -1,6 +1,7 @@
 "use client";
 
 import { forwardRef } from "react";
+import Image from "next/image";
 
 interface LoadingScreenProps {
   progress: number;
@@ -9,32 +10,51 @@ interface LoadingScreenProps {
 
 const LoadingScreen = forwardRef<HTMLDivElement, LoadingScreenProps>(
   ({ progress, className = "" }, ref) => {
+    const clamped = Math.max(0, Math.min(100, Math.round(progress)));
+
     return (
       <div
         ref={ref}
-        className={`fixed inset-0 z-40 flex flex-col items-center justify-center select-none pointer-events-auto touch-none bg-[#153D3D] ${className}`}
+        data-orion-preloader="true"
+        className={`fixed inset-0 z-[90] flex flex-col items-center justify-center select-none pointer-events-auto touch-none bg-[#153D3D] ${className}`}
         style={{
           background:
-            "radial-gradient(circle at 50% 45%, #1c4e4e 0%, #153D3D 50%, #081a1a 100%)",
+            "radial-gradient(circle at 50% 42%, #1c4e4e 0%, #153D3D 52%, #081a1a 100%)",
         }}
+        role="status"
+        aria-live="polite"
+        aria-label={`Loading Orion One ${clamped}%`}
       >
-        {/* Subtle pure white ambient glow directly behind the 3D rotating Sub Mark */}
-        <div className="absolute top-[44%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 sm:w-80 sm:h-80 rounded-full bg-white/10 blur-3xl pointer-events-none" />
+        <div className="relative h-12 w-44 sm:h-14 sm:w-52">
+          <Image
+            src="/orion-logo-white.png"
+            alt="Orion One by SP Builders"
+            fill
+            sizes="208px"
+            className="object-contain object-center"
+            priority
+          />
+        </div>
 
-        {/* Transparent Spacer for the 3D rotating Sub Mark in screen center */}
-        <div className="w-44 h-44 sm:w-56 sm:h-56 pointer-events-none" />
-
-        {/* Understated Quiet Luxury Typography */}
-        <div className="flex flex-col items-center text-center mt-3 sm:mt-4 space-y-2">
-          <span className="font-serif text-base sm:text-lg tracking-[0.28em] text-[#EDE5DA] uppercase">
+        <div className="mt-8 flex w-[min(18rem,72vw)] flex-col items-center text-center">
+          <span className="font-luxia-display text-[13px] sm:text-sm tracking-[0.34em] text-[#EDE5DA] uppercase">
             Orion One
           </span>
+          <span className="mt-2 font-serif text-sm text-[#EDE5DA]/80">
+            Where the Lake Meets Living
+          </span>
 
-          {/* Minimal Loading Indicator */}
-          <div className="type-ui flex items-center gap-2.5 text-[10px] sm:text-[11px] tracking-[0.35em] text-[#62AA9E] uppercase font-sans-body font-medium">
+          <div className="mt-7 h-[2px] w-full overflow-hidden rounded-full bg-[#EDE5DA]/15">
+            <div
+              className="h-full origin-left rounded-full bg-[#62AA9E] transition-transform duration-200 ease-out"
+              style={{ transform: `scaleX(${clamped / 100})` }}
+            />
+          </div>
+
+          <div className="mt-3 flex items-center gap-2.5 font-sans-body text-[10px] sm:text-[11px] tracking-[0.32em] text-[#62AA9E] uppercase font-medium">
             <span>Loading</span>
             <span className="text-[#EDE5DA]/30 text-[8px]">•</span>
-            <span className="tabular-nums text-[#EDE5DA]/85">{progress}%</span>
+            <span className="tabular-nums text-[#EDE5DA]">{clamped}%</span>
           </div>
         </div>
       </div>

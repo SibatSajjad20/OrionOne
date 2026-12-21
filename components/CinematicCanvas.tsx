@@ -6,6 +6,7 @@ import Link from "next/link";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/all";
 import { ArrowRight, Play, Pause, Volume2, VolumeX, Maximize2, X } from "lucide-react";
+import LoadingScreen from "./LoadingScreen";
 
 const OrionLogoScrollWheel = dynamic(
   () => import("./OrionLogoScrollWheel"),
@@ -273,7 +274,7 @@ async function decodeBlobToDrawable(
         try {
           return await createImageBitmap(blob, {
             resizeWidth: maxWidth,
-            resizeQuality: "medium",
+            resizeQuality: "low",
           });
         } catch {
           return await createImageBitmap(blob);
@@ -370,19 +371,24 @@ interface OrionFramesCache {
   anchorBitmaps: Map<number, FrameDrawable>;
   blobCache: Map<number, Blob>;
   colAnchors: (FrameDrawable | null)[];
+  heroBitmaps: Map<number, FrameDrawable>;
+  heroBlobs: Map<number, Blob>;
+  colBitmaps: [Map<number, FrameDrawable>, Map<number, FrameDrawable>, Map<number, FrameDrawable>];
+  colBlobs: [Map<number, Blob>, Map<number, Blob>, Map<number, Blob>];
+  chapterBitmaps: Map<number, FrameDrawable>;
   isLoaded: boolean;
 }
 
 let moduleFramesCache: OrionFramesCache | null = null;
 
 function getGlobalFramesCache(): OrionFramesCache | null {
-  if (moduleFramesCache?.isLoaded && moduleFramesCache.anchorBitmaps.size > 0) {
+  if (moduleFramesCache?.isLoaded) {
     return moduleFramesCache;
   }
   if (typeof window !== "undefined") {
-    const win = window as unknown as { __orionFramesCacheV11?: OrionFramesCache };
-    if (win.__orionFramesCacheV11?.isLoaded && win.__orionFramesCacheV11.anchorBitmaps.size > 0) {
-      moduleFramesCache = win.__orionFramesCacheV11;
+    const win = window as unknown as { __orionFramesCacheV12?: OrionFramesCache };
+    if (win.__orionFramesCacheV12?.isLoaded) {
+      moduleFramesCache = win.__orionFramesCacheV12;
       return moduleFramesCache;
     }
   }
@@ -392,7 +398,7 @@ function getGlobalFramesCache(): OrionFramesCache | null {
 function setGlobalFramesCache(cache: OrionFramesCache): void {
   moduleFramesCache = cache;
   if (typeof window !== "undefined") {
-    (window as unknown as { __orionFramesCacheV11?: OrionFramesCache }).__orionFramesCacheV11 = cache;
+    (window as unknown as { __orionFramesCacheV12?: OrionFramesCache }).__orionFramesCacheV12 = cache;
   }
 }
 
@@ -515,8 +521,11 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
   const isSection6ActiveRef = useRef<boolean>(false);
   const isSection6FullyOpaqueRef = useRef<boolean>(false);
 
-  const [isLoaded] = useState(true);
-  const [logo3dReady, setLogo3dReady] = useState(false);
+  const [isLoaded, setIsLoaded] = useState(() => !!initialCache?.isLoaded);
+  const [isPreloaderDone, setIsPreloaderDone] = useState(() => !!initialCache?.isLoaded);
+  const [loadingProgress, setLoadingProgress] = useState(() => (initialCache?.isLoaded ? 100 : 0));
+  const [logo3dReady, setLogo3dReady] = useState(() => !!initialCache?.isLoaded);
+  const preloaderRef = useRef<HTMLDivElement>(null);
   const posterImgRef = useRef<HTMLImageElement>(null);
   const colShowRef = useRef<[boolean, boolean, boolean]>([false, false, false]);
   const colBlobCacheRef = useRef<[Map<number, Blob>, Map<number, Blob>, Map<number, Blob>]>([
@@ -541,33 +550,68 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
   const isCompactRef = useRef<boolean>(false);
   const isMountedRef = useRef<boolean>(true);
 
-  // Keep Three.js / GLB off the initial load. Mount after the first real
-  // pointer, wheel, scroll, touch, or key interaction so Lighthouse never
-  // sees the 3D chunk, while visitors still get the logo as soon as they move.
+  // Compile the 3D logo while the preloader is up so the first scroll never
+  // waits on WebGL shader / GLB work.
   useEffect(() => {
-    let cancelled = false;
-    let idleId = 0;
-    let timeoutId = 0;
-    const arm = () => {
-      if (cancelled) return;
-      const mountLogo = () => {
-        if (!cancelled) setLogo3dReady(true);
+    if (logo3dReady) return;
+    setLogo3dReady(true);
+  }, [logo3dReady]);
+
+  useEffect(() => {
+    const getLenis = () =>
+      (
+        window as unknown as {
+          lenis?: {
+            stop: () => void;
+            start: () => void;
+            scrollTo: (target: number, opts?: { immediate?: boolean }) => void;
+            resize: () => void;
+          };
+        }
+      ).lenis;
+
+    if (!isPreloaderDone) {
+      document.documentElement.classList.add("loading-lock");
+      document.body.classList.add("loading-lock");
+      const lenis = getLenis();
+      if (lenis) {
+        lenis.stop();
+        lenis.scrollTo(0, { immediate: true });
+      }
+      window.scrollTo(0, 0);
+
+      const preventScroll = (e: Event) => {
+        e.preventDefault();
       };
-      // Let the first scroll frames land before WebGL shader compile / GLB parse.
-      if (typeof window.requestIdleCallback === "function") {
-        idleId = window.requestIdleCallback(mountLogo, { timeout: 900 });
-      } else {
-        timeoutId = window.setTimeout(mountLogo, 240);
-      }
-    };
-    const stop = onHomepageInteraction(arm);
+      const preventKeyScroll = (e: KeyboardEvent) => {
+        if (["Space", "ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"].includes(e.code)) {
+          e.preventDefault();
+        }
+      };
+      window.addEventListener("wheel", preventScroll, { passive: false });
+      window.addEventListener("touchmove", preventScroll, { passive: false });
+      window.addEventListener("keydown", preventKeyScroll, { passive: false });
+      return () => {
+        window.removeEventListener("wheel", preventScroll);
+        window.removeEventListener("touchmove", preventScroll);
+        window.removeEventListener("keydown", preventKeyScroll);
+      };
+    }
+
+    document.documentElement.classList.remove("loading-lock");
+    document.body.classList.remove("loading-lock");
+    const lenis = getLenis();
+    if (lenis) {
+      lenis.start();
+      lenis.resize();
+    }
+    ScrollTrigger.refresh();
+  }, [isPreloaderDone]);
+
+  useEffect(() => {
     return () => {
-      cancelled = true;
-      stop();
-      if (idleId && typeof window.cancelIdleCallback === "function") {
-        window.cancelIdleCallback(idleId);
-      }
-      if (timeoutId) window.clearTimeout(timeoutId);
+      document.documentElement.classList.remove("loading-lock");
+      document.body.classList.remove("loading-lock");
     };
   }, []);
 
@@ -762,9 +806,9 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
       const cache = bitmapCacheRef.current;
       const pending = bitmapPendingRef.current;
       const anchors = anchorBitmapsRef.current;
-      const maxBitmaps = isCompactRef.current ? 18 : 36;
+      const maxBitmaps = isCompactRef.current ? 24 : Number.POSITIVE_INFINITY;
       const maxConcurrent = isCompactRef.current ? 2 : 3;
-      const maxWidth = isCompactRef.current ? 1280 : 1920;
+      const maxWidth = isCompactRef.current ? 960 : 1600;
       const jumped = Math.abs(centerIdx - lastBitmapCenterRef.current) > 8;
 
       if (jumped) {
@@ -806,7 +850,7 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
               return;
             }
             cache.set(idx, bmp);
-            while (cache.size > maxBitmaps) {
+            while (Number.isFinite(maxBitmaps) && cache.size > maxBitmaps) {
               let evicted = false;
               for (const oldestKey of cache.keys()) {
                 if (oldestKey !== protectA && oldestKey !== protectB && oldestKey !== centerIdx) {
@@ -998,7 +1042,7 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
           blob = await res.blob();
           heroBlobs.set(idx, blob);
         }
-        const maxWidth = isCompactRef.current ? 1280 : 1920;
+        const maxWidth = isCompactRef.current ? 960 : 1600;
         const drawable = await decodeBlobToDrawable(blob, maxWidth);
         if (!drawable) return;
         if (isCancelled || !isMountedRef.current) {
@@ -1083,12 +1127,28 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
       void pumpHeroQueue();
     };
 
+    const persistCache = () => {
+      setGlobalFramesCache({
+        anchorBitmaps: anchorBitmapsRef.current,
+        blobCache: blobCacheRef.current,
+        colAnchors: colAnchorsRef.current,
+        heroBitmaps: new Map([...heroCache, ...heroAnchors]),
+        heroBlobs,
+        colBitmaps: [col1Cache, col2Cache, col3Cache],
+        colBlobs: colBlobCacheRef.current,
+        chapterBitmaps: bitmapCache,
+        isLoaded: true,
+      });
+    };
+
     const release = () => {
       isCancelled = true;
       isMountedRef.current = false;
       bitmapPending.clear();
       colPending.clear();
       heroPending.clear();
+      // Keep decoded frames alive for a same-session return to the homepage.
+      if (getGlobalFramesCache()?.isLoaded) return;
       bitmapCache.forEach((bmp) => closeDrawable(bmp));
       bitmapCache.clear();
       col1Cache.forEach((bmp) => closeDrawable(bmp));
@@ -1104,19 +1164,22 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
     };
 
     const cached = getGlobalFramesCache();
-    if (cached?.isLoaded && cached.anchorBitmaps.size > 0) {
+    if (cached?.isLoaded) {
       anchorBitmapsRef.current = cached.anchorBitmaps;
       blobCacheRef.current = cached.blobCache;
       colAnchorsRef.current = cached.colAnchors;
+      cached.heroBitmaps?.forEach((bmp, idx) => heroCache.set(idx, bmp));
+      cached.heroBlobs?.forEach((blob, idx) => heroBlobs.set(idx, blob));
+      cached.chapterBitmaps?.forEach((bmp, idx) => bitmapCache.set(idx, bmp));
+      cached.colBitmaps?.[0]?.forEach((bmp, idx) => col1Cache.set(idx, bmp));
+      cached.colBitmaps?.[1]?.forEach((bmp, idx) => col2Cache.set(idx, bmp));
+      cached.colBitmaps?.[2]?.forEach((bmp, idx) => col3Cache.set(idx, bmp));
+      cached.colBlobs?.forEach((map, col) => {
+        map.forEach((blob, idx) => colBlobCacheRef.current[col].set(idx, blob));
+      });
     }
 
     hasAnimatedEntrance.current = true;
-    setGlobalFramesCache({
-      anchorBitmaps: anchorBitmapsRef.current,
-      blobCache: blobCacheRef.current,
-      colAnchors: colAnchorsRef.current,
-      isLoaded: true,
-    });
 
     const decodeChapterFrame = async (idx: number, asAnchor: boolean) => {
       if (isCancelled) return;
@@ -1125,7 +1188,7 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
       try {
         const blob = await getOrFetchFrameBlob(idx);
         if (!blob) return;
-        const maxWidth = isCompactRef.current ? 1280 : 1920;
+        const maxWidth = isCompactRef.current ? 960 : 1600;
         const bmp = await decodeBlobToDrawable(blob, maxWidth);
         if (!bmp) return;
         if (isCancelled || !isMountedRef.current) {
@@ -1157,7 +1220,7 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
           blob = await res.blob();
           blobs.set(idx, blob);
         }
-        const maxWidth = isCompactRef.current ? 1280 : 1600;
+        const maxWidth = isCompactRef.current ? 960 : 960;
         const bmp = await decodeBlobToDrawable(blob, maxWidth);
         if (!bmp) return;
         if (isCancelled || !isMountedRef.current) {
@@ -1228,19 +1291,136 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
         .then(() => warmChapterRange(346, 369));
     };
 
-    const startDeferredExperience = () => {
-      if (isCancelled) return;
-      startHeroFrames();
-      warmAnchorsAndPosters();
+    const paintHeroFrameZero = () => {
+      const drawable = heroAnchors.get(0) || heroCache.get(0) || null;
+      if (drawable) {
+        lastHeroDrawableRef.current = drawable;
+        lastHeroFrameRef.current = 0;
+        heroHasPaintedRef.current = true;
+        renderToCanvas(drawable, null, 0);
+      }
     };
 
-    const stopInteraction = onHomepageInteraction(startDeferredExperience);
+    const revealExperience = () => {
+      if (isCancelled) return;
+      paintHeroFrameZero();
+      setLoadingProgress(100);
+      setIsLoaded(true);
+      persistCache();
+      const finish = () => {
+        if (!isCancelled) setIsPreloaderDone(true);
+      };
+      if (preloaderRef.current) {
+        gsap.to(preloaderRef.current, {
+          opacity: 0,
+          duration: 0.45,
+          ease: "power2.inOut",
+          onComplete: finish,
+        });
+        window.setTimeout(finish, 520);
+      } else {
+        finish();
+      }
+    };
+
+    const runPool = async <T,>(
+      items: T[],
+      concurrency: number,
+      worker: (item: T) => Promise<void>,
+      onItemDone: () => void
+    ) => {
+      let next = 0;
+      const runners = Array.from({ length: Math.min(concurrency, items.length) }, async () => {
+        while (!isCancelled && next < items.length) {
+          const item = items[next++];
+          await worker(item);
+          onItemDone();
+        }
+      });
+      await Promise.all(runners);
+    };
+
+    const preloadAllSequences = async () => {
+      const compact = isCompactRef.current;
+      const concurrency = compact ? 8 : 16;
+      type Job =
+        | { kind: "hero"; idx: number }
+        | { kind: "chapter"; idx: number }
+        | { kind: "column"; col: 1 | 2 | 3; idx: number };
+
+      const jobs: Job[] = [];
+      const heroCount = heroFrameCount(compact);
+      for (let i = 0; i < heroCount; i++) jobs.push({ kind: "hero", idx: i });
+      for (let i = 240; i <= 369; i++) jobs.push({ kind: "chapter", idx: i });
+      ([1, 2, 3] as const).forEach((col) => {
+        const count = columnFrameCount(col, compact);
+        for (let i = 0; i < count; i++) jobs.push({ kind: "column", col, idx: i });
+      });
+
+      let completed = 0;
+      const total = jobs.length;
+      const bump = () => {
+        completed += 1;
+        const pct = Math.min(99, Math.round((completed / total) * 100));
+        setLoadingProgress(pct);
+      };
+
+      await runPool(jobs, concurrency, async (job) => {
+        if (job.kind === "hero") {
+          await decodeHeroFrame(job.idx, job.idx === 0);
+          return;
+        }
+        if (job.kind === "chapter") {
+          if (!compact) {
+            const asAnchor = job.idx === 240 || job.idx === 312 || job.idx === 346 || job.idx === 369;
+            await decodeChapterFrame(job.idx, asAnchor);
+            return;
+          }
+          // Mobile: keep every chapter blob resident, decode only anchors up front.
+          const blob = await getOrFetchFrameBlob(job.idx);
+          if (blob && (job.idx === 240 || job.idx === 312 || job.idx === 346)) {
+            await decodeChapterFrame(job.idx, true);
+          }
+          return;
+        }
+        if (!compact) {
+          await decodeColumnFrame(job.col, job.idx);
+          return;
+        }
+        const blobs = colBlobCacheRef.current[job.col - 1];
+        if (!blobs.has(job.idx)) {
+          const res = await fetch(columnFrameUrl(job.col, job.idx, true), { cache: "force-cache" });
+          if (res.ok) blobs.set(job.idx, await res.blob());
+        }
+        if (job.idx === 0) await decodeColumnFrame(job.col, 0);
+      }, bump);
+    };
+
+    if (cached?.isLoaded) {
+      paintHeroFrameZero();
+      setIsLoaded(true);
+      setIsPreloaderDone(true);
+      setLoadingProgress(100);
+    } else {
+      let revealed = false;
+      const revealOnce = () => {
+        if (revealed || isCancelled) return;
+        revealed = true;
+        revealExperience();
+      };
+      const timeoutId = window.setTimeout(revealOnce, 10000);
+      void preloadAllSequences()
+        .catch(() => {})
+        .finally(() => {
+          window.clearTimeout(timeoutId);
+          revealOnce();
+        });
+    }
 
     return () => {
-      stopInteraction();
       release();
     };
-  }, [getOrFetchFrameBlob]);
+  }, [getOrFetchFrameBlob, renderToCanvas]);
 
   // Handle Resize
   useEffect(() => {
@@ -1348,13 +1528,8 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
           renderToCanvas(drawable, null, 0);
         }
 
-        // Keep a sliding decoded window around the playhead; close stale bitmaps.
-        heroCache.forEach((bmp, idx) => {
-          if (Math.abs(idx - target) > windowRadius && !heroAnchors.has(idx)) {
-            closeDrawable(bmp);
-            heroCache.delete(idx);
-          }
-        });
+        // Hero frames stay decoded after the preloader so the first scroll is a
+        // pure blit. Compact devices still keep chapter/column windows bounded.
       } else {
         lastHeroDrawableRef.current = null;
         lastHeroFrameRef.current = -1;
@@ -1387,12 +1562,14 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
           renderFrameToColumnCanvas(canvas, ctxHolder, drawable);
           lastRef.current = cacheRef.current.has(targetIdx) ? targetIdx : -1;
         }
-        cacheRef.current.forEach((bmp, idx) => {
-          if (Math.abs(idx - targetIdx) > windowRadius + 2 && idx !== 0) {
-            closeDrawable(bmp);
-            cacheRef.current.delete(idx);
-          }
-        });
+        if (compact) {
+          cacheRef.current.forEach((bmp, idx) => {
+            if (Math.abs(idx - targetIdx) > windowRadius + 2 && idx !== 0) {
+              closeDrawable(bmp);
+              cacheRef.current.delete(idx);
+            }
+          });
+        }
       };
       paintColumn(1, showCols[0], col1CanvasRef.current, col1CtxRef, col1LastFrameRef, col1CacheRef, targetCol1FrameRef.current);
       paintColumn(2, showCols[1], col2CanvasRef.current, col2CtxRef, col2LastFrameRef, col2CacheRef, targetCol2FrameRef.current);
@@ -1442,17 +1619,10 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
       }
     };
 
-    let tickerBound = false;
-    const bindTicker = () => {
-      if (tickerBound) return;
-      gsap.ticker.add(renderTick);
-      tickerBound = true;
-    };
-    const stopInteraction = onHomepageInteraction(bindTicker);
+    gsap.ticker.add(renderTick);
 
     return () => {
-      stopInteraction();
-      if (tickerBound) gsap.ticker.remove(renderTick);
+      gsap.ticker.remove(renderTick);
     };
   }, [renderToCanvas, renderFrameToColumnCanvas, warmBitmapWindow]);
 
@@ -1548,14 +1718,9 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
             });
           }
 
-          // Unveiling Video scroll autoplay / pause gating
-          if (opUnveiling > 0.1) {
-            const v = unveilingVideoRef.current;
-            if (v && v.paused && !hasStartedVideoRef.current && !isCinemaModalOpen) {
-              hasStartedVideoRef.current = true;
-              v.play().then(() => setIsVideoPlaying(true)).catch(() => {});
-            }
-          } else if (opUnveiling === 0) {
+          // Keep the launch film on its poster until the visitor presses play,
+          // so the first scroll never waits on an MP4 download.
+          if (opUnveiling === 0) {
             const v = unveilingVideoRef.current;
             if (v && !v.paused) {
               v.pause();
@@ -1735,8 +1900,13 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
     <section
       ref={containerRef}
       id="cinematic-journey"
-      className="relative w-full h-screen h-[100dvh] bg-[#153D3D] select-none overflow-hidden"
+      className={`relative w-full h-screen h-[100dvh] bg-[#153D3D] select-none overflow-hidden ${
+        isPreloaderDone ? "" : "z-[90]"
+      }`}
     >
+      {!isPreloaderDone && (
+        <LoadingScreen ref={preloaderRef} progress={loadingProgress} />
+      )}
       {/* Fallback First Frame for instantaneous full-bleed load */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
@@ -1833,7 +2003,7 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
         className="absolute inset-0 flex flex-col justify-end sm:justify-center items-start px-6 sm:px-12 lg:px-20 pb-24 sm:pb-0 sm:pt-16 z-20 opacity-0 pointer-events-none"
       >
         {/* Directional Soft Vignette Scrim: Darkens bottom on mobile, left on desktop over lake/sky */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#081a1a]/95 via-[#0d2828]/55 via-35% to-transparent sm:bg-gradient-to-r sm:from-[#081a1a]/82 sm:via-[#0d2828]/42 sm:via-45% sm:to-transparent pointer-events-none -z-10" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#081a1a]/95 via-[#0d2828]/68 via-40% to-transparent sm:bg-gradient-to-r sm:from-[#081a1a]/88 sm:via-[#0d2828]/52 sm:via-50% sm:to-transparent pointer-events-none -z-10" />
 
         <div className="relative max-w-xl text-left pb-[env(safe-area-inset-bottom,0px)]">
           <div
@@ -2255,7 +2425,7 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
         className="absolute inset-0 flex flex-col justify-center px-4 sm:px-8 lg:px-16 z-20 opacity-0 overflow-hidden pointer-events-none"
       >
         {/* Soft atmospheric vignette guaranteeing text legibility against infinity pool canvas */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#081a1a]/95 via-[#0d2828]/55 to-[#0d2828]/20 pointer-events-none -z-10" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#081a1a]/95 via-[#0d2828]/68 to-[#0d2828]/32 pointer-events-none -z-10" />
 
         <div className="relative max-w-6xl mx-auto w-full">
           {/* Section Header */}
@@ -2285,7 +2455,7 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
                 <h3 className="font-serif text-lg sm:text-2xl lg:text-3xl text-[#EDE5DA] tracking-[-0.01em] leading-[1.2] mb-3">
                   {pillar.name}
                 </h3>
-                <p className="font-sans-body text-xs sm:text-sm text-[#EDE5DA]/85 font-light leading-relaxed drop-shadow-[0_1px_3px_rgba(0,0,0,0.3)]">
+                <p className="font-sans-body text-xs sm:text-sm text-[#EDE5DA]/92 font-light leading-relaxed drop-shadow-[0_1px_8px_rgba(0,0,0,0.45)]">
                   {pillar.desc}
                 </p>
               </div>
