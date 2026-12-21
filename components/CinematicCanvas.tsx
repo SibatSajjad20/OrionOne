@@ -1409,8 +1409,13 @@ function CinematicCanvasComponent({ onOpenInquiry }: CinematicCanvasProps) {
         revealExperience();
       };
       const timeoutId = window.setTimeout(revealOnce, 10000);
-      void preloadAllSequences()
-        .catch(() => {})
+      const fontsReady = Promise.race([
+        document.fonts.ready.then(() => undefined),
+        new Promise<void>((resolve) => {
+          window.setTimeout(resolve, 1500);
+        }),
+      ]);
+      void Promise.all([preloadAllSequences().catch(() => {}), fontsReady])
         .finally(() => {
           window.clearTimeout(timeoutId);
           revealOnce();
