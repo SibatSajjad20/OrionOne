@@ -3,7 +3,7 @@
 @font-face {
   font-family: "Luxia Display Fallback";
   src: url("/fonts/luxia-display.woff2") format("woff2");
-  font-weight: 500;
+  font-weight: 100 900;
   font-style: normal;
   font-display: swap;
 }
@@ -11,7 +11,7 @@
 @font-face {
   font-family: "Luxia Fallback";
   src: url("/fonts/luxia-regular.woff2") format("woff2");
-  font-weight: 400;
+  font-weight: 100 900;
   font-style: normal;
   font-display: swap;
 }
@@ -26,7 +26,9 @@
   --color-mint-light: #7ec1b6;
   --color-stone: #808080;
   --color-martian: #B2CE93;
+}
 
+@theme inline {
   --font-luxia: var(--font-luxia-src), "Luxia Fallback", serif;
   --font-luxia-display: var(--font-luxia-display-src), "Luxia Display Fallback", var(--font-luxia-src), "Luxia Fallback", serif;
   --font-serif: var(--font-luxia-src), "Luxia Fallback", serif;

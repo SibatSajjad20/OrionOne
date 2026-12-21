@@ -102,7 +102,7 @@ const nextConfig: NextConfig = {
         ? [
             {
               source:
-                "/(images|videos|fonts|_next/static|hero-frames|hero-frames-mobile|hero-original-frames-1080|hero-original-frames-720|video-frames|closing-frames|column-1-frames|column-2-frames|column-3-frames)/:path*",
+                "/(images|videos|fonts|_next/static|hero-frames|hero-frames-mobile|hero-original-frames-1080|hero-original-frames-720|video-frames|closing-frames|column-1-frames|column-2-frames|column-3-frames|column-1-frames-720|column-2-frames-720|column-3-frames-720)/:path*",
               headers: [
                 {
                   key: "Cache-Control",

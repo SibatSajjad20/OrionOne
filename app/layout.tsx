@@ -4,8 +4,7 @@ import { Montserrat } from "next/font/google";
 import "./globals.css";
 import "lenis/dist/lenis.css";
 import SmoothScroll from "@/components/SmoothScroll";
-import OrionCursor from "@/components/OrionCursor";
-import MagneticEffects from "@/components/MagneticEffects";
+import ClientChrome from "@/components/ClientChrome";
 import AgentationToolbar from "@/components/AgentationToolbar";
 import JsonLd from "@/components/seo/JsonLd";
 
@@ -142,8 +141,7 @@ export default function RootLayout({
         <SmoothScroll>
           {children}
         </SmoothScroll>
-        <OrionCursor />
-        <MagneticEffects />
+        <ClientChrome />
         {process.env.NODE_ENV === "development" && <AgentationToolbar />}
       </body>
     </html>
