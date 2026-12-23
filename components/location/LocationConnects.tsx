@@ -32,7 +32,7 @@ const DIMENSIONS: Dimension[] = [
     headline: "Commercial Spaces",
     description:
       "Commercial spaces positioned within a growing mixed-use environment, backed by captive resident footfall.",
-    image: "/images/location/orion-night.jpeg",
+    image: "/images/commercial/Commercial Lobby.jpg.jpeg",
     alt: "Commercial spaces and waterfront promenade at Orion One",
   },
   {
@@ -40,7 +40,7 @@ const DIMENSIONS: Dimension[] = [
     headline: "Everyday Recreation",
     description:
       "Dining, recreation, parks, and community destinations nearby, bringing active leisure steps from your door.",
-    image: "/images/lakeside/hero-lake.jpg",
+    image: "/images/commercial/caffe-close-up.jpg",
     alt: "Lakeside leisure and recreation horizon at Orion One",
   },
   {
