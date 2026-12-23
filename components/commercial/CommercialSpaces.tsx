@@ -145,7 +145,7 @@ export default function CommercialSpaces({ onOpenInquiry }: CommercialSpacesProp
         {/* Clean, Framed Floor Plan View */}
         <div className="relative aspect-[4/3] sm:aspect-[16/11] w-full overflow-hidden rounded-xl bg-[#081a1a] border border-[#EDE5DA]/15 shadow-2xl">
           <Image
-            src="/images/commercial/floor-plan-ground.png"
+            src="/images/payment-plan/ground-floor.webp"
             alt="Approved Orion One Ground Floor Commercial Architectural Plan"
             fill
             sizes="100vw"

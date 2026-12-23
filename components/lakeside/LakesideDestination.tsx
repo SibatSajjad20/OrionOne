@@ -106,7 +106,7 @@ export default function LakesideDestination() {
                   alt="Orion One Lakeview Masterplan Context in DHA Phase III"
                   fill
                   sizes="(max-width: 1024px) 100vw, 50vw"
-                  className="object-cover object-center scale-100 transition-transform duration-[3000ms] group-hover:scale-105"
+                  className="object-cover object-bottom scale-100 transition-transform duration-[3000ms] group-hover:scale-105"
                 />
               </div>
             </div>

@@ -79,16 +79,16 @@ const DESTINATION_AMENITIES: DestinationAmenity[] = [
     icon: Waves,
     desktop: {
       scale: 2.2,
-      origin: "35% 64%",
+      origin: "35% 74%",
       cardPlacement: "right",
     },
     mobile: {
       scale: 1.6,
-      origin: "35% 64%",
+      origin: "35% 74%",
     },
     pin: {
       x: 35,
-      y: 64,
+      y: 74,
       label: "The Lake",
     },
   },
@@ -103,16 +103,16 @@ const DESTINATION_AMENITIES: DestinationAmenity[] = [
     icon: Utensils,
     desktop: {
       scale: 2.4,
-      origin: "25% 85%",
-      cardPlacement: "right",
+      origin: "61% 74%",
+      cardPlacement: "left",
     },
     mobile: {
       scale: 1.7,
-      origin: "25% 85%",
+      origin: "61% 74%",
     },
     pin: {
-      x: 25,
-      y: 85,
+      x: 61,
+      y: 74,
       label: "The Restaurants",
     },
   },
@@ -127,16 +127,16 @@ const DESTINATION_AMENITIES: DestinationAmenity[] = [
     icon: Trees,
     desktop: {
       scale: 2.3,
-      origin: "82% 72%",
-      cardPlacement: "left",
+      origin: "41% 55%",
+      cardPlacement: "right",
     },
     mobile: {
       scale: 1.6,
-      origin: "82% 72%",
+      origin: "41% 55%",
     },
     pin: {
-      x: 82,
-      y: 72,
+      x: 41,
+      y: 55,
       label: "The Park",
     },
   },

@@ -134,13 +134,13 @@ export default function PaymentPlansHero({
               className="relative w-full overflow-hidden rounded-t-[240px] rounded-b-xl bg-[#0d2828] border border-[#EDE5DA]/15 shadow-2xl"
             >
               <Image
-                src="/images/orion-one/terrace-elevations.webp"
+                src="/images/lakeside/Firefly 8k realistic architectural cgi rendered image of lake-front.png"
                 alt="Orion One Lakefront Residences and Commercial Terraces Elevation"
                 fill
                 priority
                 unoptimized
                 sizes="(max-width: 1024px) 100vw, 40vw"
-                className="object-cover object-center"
+                className="object-cover object-left"
               />
             </div>
           </div>
