@@ -98,7 +98,7 @@ const URBAN_PARTS: UrbanPart[] = [
       "Direct positioning along Islamabad's master-planned metropolitan expansion corridors ensuring sustained capital value.",
     image: "/images/location/urban-growth.jpg",
     alt: "Expanding masterplan corridors and metropolitan infrastructure",
-    objectPosition: "object-[center_85%]",
+    objectPosition: "object-[center_62%]",
   },
 ];
 
